@@ -877,8 +877,8 @@ mod tests {
             let (us, out) = median(&mut || acc.run_lanes(8, &lane));
             assert_eq!(out, reference);
             println!(
-                "unhal/mana (current)  {us:>8} us  ({:.2}x)",
-                seq_us as f64 / us as f64
+                "unhal/mana (current)  {us:>8} us  ({}x)",
+                crate::arithmetic::integer_math::format_ratio(seq_us, us, 2)
             );
         }
 
@@ -904,8 +904,8 @@ mod tests {
         });
         assert_eq!(out, reference);
         println!(
-            "scoped 2-thread split {us:>8} us  ({:.2}x)",
-            seq_us as f64 / us as f64
+            "scoped 2-thread split {us:>8} us  ({}x)",
+            crate::arithmetic::integer_math::format_ratio(seq_us, us, 2)
         );
 
         // Persistent worker pool: 1 helper thread + caller, lanes pulled from an atomic counter.
@@ -960,8 +960,8 @@ mod tests {
             });
             assert_eq!(out, reference);
             println!(
-                "persistent pool (2)   {us:>8} us  ({:.2}x)",
-                seq_us as f64 / us as f64
+                "persistent pool (2)   {us:>8} us  ({}x)",
+                crate::arithmetic::integer_math::format_ratio(seq_us, us, 2)
             );
             drop(tx);
             let _ = h.join();
@@ -973,8 +973,8 @@ mod tests {
             let (us, out) = median(&mut || (0..8).into_par_iter().map(&lane).collect());
             assert_eq!(out, reference);
             println!(
-                "rayon par_iter        {us:>8} us  ({:.2}x)",
-                seq_us as f64 / us as f64
+                "rayon par_iter        {us:>8} us  ({}x)",
+                crate::arithmetic::integer_math::format_ratio(seq_us, us, 2)
             );
         }
     }
@@ -1183,9 +1183,15 @@ mod simd32_tests {
             }
         }
         println!("SIMD32 per-stage min ns (t, ns): {best:?}");
+        let speedup = scalar
+            .checked_sub(copy)
+            .zip(simd.checked_sub(copy))
+            .map(|(scalar_ns, simd_ns)| {
+                crate::arithmetic::integer_math::format_ratio(scalar_ns, simd_ns, 2)
+            })
+            .unwrap_or_else(|| "n/a".to_owned());
         println!(
-            "SIMD32 forward n={n}: scalar-kernel {scalar} ns, avx512 {simd} ns, memcpy {copy} ns, speedup {:.2}x",
-            (scalar - copy) as f64 / (simd - copy) as f64
+            "SIMD32 forward n={n}: scalar-kernel {scalar} ns, avx512 {simd} ns, memcpy {copy} ns, speedup {speedup}x"
         );
     }
 }

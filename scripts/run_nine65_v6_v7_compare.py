@@ -28,7 +28,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from benchmark_contract import build_command, classify_result, evidence_contract, file_sha256
+from benchmark_contract import build_command, check_integer_only_sources, classify_result, evidence_contract, file_sha256
 
 V7_ROOT = pathlib.Path(__file__).resolve().parents[1]
 PARAMETERS = {
@@ -367,6 +367,7 @@ def main() -> int:
 
     v6_root = args.v6_root.resolve()
     v7_root = args.v7_root.resolve()
+    check_integer_only_sources(v7_root)
     output_dir = args.output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     for root, label in ((v6_root, "v6"), (v7_root, "v7")):

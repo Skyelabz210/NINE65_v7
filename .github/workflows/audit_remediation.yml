@@ -21,16 +21,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          files=(
-            crates/nine65/src/arithmetic/ntt_fft.rs
-            crates/nine65/src/arithmetic/montgomery.rs
-            crates/nine65/src/arithmetic/persistent_montgomery.rs
-            crates/nine65/src/bin/nine65_bench.rs
-            crates/nine65/src/noise/budget.rs
-            crates/nine65/src/ops/auto_bootstrap.rs
-            crates/nine65/src/params/mod.rs
-            crates/nine65/src/params/secure_configs.rs
-          )
-          for file in "${files[@]}"; do test -s "$file"; done
-          python3 scripts/check_no_floats_benches_and_tests.py "${files[@]}"
-
+          python3 -m unittest scripts.test_check_no_floats_benches_and_tests -q
+          python3 scripts/check_no_floats_benches_and_tests.py --remediated

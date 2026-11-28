@@ -94,6 +94,19 @@ python3 scripts/check_refresh_prose_witnesses.py
 
 ## Build and verification
 
+The existing performance-baseline, v6/v7 comparison, v7 scale-sweep and medium
+test runners now use the same integer-only preflight before building or running
+benchmarks. Run it directly with:
+
+```sh
+python3 scripts/check_no_floats_benches_and_tests.py --suite
+```
+
+This checks owned benchmark/test sources and the retained eight-file CI scope.
+The [repair record](docs/maintenance/INTEGER_ONLY_BENCH_REPAIR_2026-11-28.md)
+explains the timing-format and scanner repairs. Floating-point detection is the
+owner's sole retained CI exception; other workflow definitions are archived.
+
 Install the Rust toolchain pinned in `rust-toolchain.toml` (1.89.0).
 Run from the repository root:
 

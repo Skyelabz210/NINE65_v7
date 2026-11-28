@@ -1,0 +1,7 @@
+No-floats (benches/tests/bin) gate FAILED — 5 violation(s) in 8 scanned file(s):
+crates/nine65/src/arithmetic/ntt_fft.rs:881: float_type_or_cast: seq_us as f64 / us as f64
+crates/nine65/src/arithmetic/ntt_fft.rs:908: float_type_or_cast: seq_us as f64 / us as f64
+crates/nine65/src/arithmetic/ntt_fft.rs:964: float_type_or_cast: seq_us as f64 / us as f64
+crates/nine65/src/arithmetic/ntt_fft.rs:977: float_type_or_cast: seq_us as f64 / us as f64
+crates/nine65/src/arithmetic/ntt_fft.rs:1188: float_type_or_cast: (scalar - copy) as f64 / (simd - copy) as f64
+Fix: replace with integer-scaled arithmetic (see crates/nine65/src/arithmetic/integer_math.rs: format_ratio, checked_scaled_ratio, integer_sqrt_u128).

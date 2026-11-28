@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJECT_ROOT"
+python3 scripts/check_no_floats_benches_and_tests.py --suite
+
 date_tag=$(date -u +%Y-%m-%d)
 timestamp_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 out_md="docs/PERFORMANCE_BASELINE_${date_tag}.md"

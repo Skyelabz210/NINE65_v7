@@ -69,7 +69,10 @@ TARGET_SUBDIRS = ("benches", "tests", "examples", "src/bin")
 # Same construct this repo already uses for the equivalent check in
 # `scripts/check_residue_native_architecture.py`'s `floating_type` pattern —
 # kept identical so the two gates never disagree on what counts.
-FLOAT_TOKEN = re.compile(r"\bf(?:32|64)\b|\bas\s+f(?:32|64)\b")
+FLOAT_TOKEN = re.compile(
+    r"\bf(?:32|64)\b|\bas\s+f(?:32|64)\b|"
+    r"\b[0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?f(?:32|64)\b"
+)
 
 # A bare decimal literal: digits, a single '.', more digits. The lookarounds
 # exclude the two shapes that are NOT a float literal but match `\d\.\d`
@@ -89,6 +92,19 @@ NAMED_TEST_GATED_FILES = (
     "crates/nine65/src/arithmetic/compare_bit_verify.rs",
     "crates/nine65/src/arithmetic/base_ext.rs",
     "crates/nine65/src/ops/rns_fhe.rs",
+    "crates/nine65/src/arithmetic/ntt_fft.rs",
+)
+
+# Single source for the owner-retained CI step and local benchmark preflight.
+REMEDIATED_PATHS = (
+    "crates/nine65/src/arithmetic/ntt_fft.rs",
+    "crates/nine65/src/arithmetic/montgomery.rs",
+    "crates/nine65/src/arithmetic/persistent_montgomery.rs",
+    "crates/nine65/src/bin/nine65_bench.rs",
+    "crates/nine65/src/noise/budget.rs",
+    "crates/nine65/src/ops/auto_bootstrap.rs",
+    "crates/nine65/src/params/mod.rs",
+    "crates/nine65/src/params/secure_configs.rs",
 )
 
 # Recognizes the attribute that opens a #[cfg(test)]-gated item — identical
@@ -133,6 +149,11 @@ def code_only(src: str) -> str:
                     out.append("\n")
                     i += 1
                 elif src[i] == "\\" and i + 1 < n:
+                    # Rust permits a backslash followed by a physical newline
+                    # inside a string. Preserve that source line even though
+                    # the escape's contents are not executable Rust tokens.
+                    if src[i + 1] == "\n":
+                        out.append("\n")
                     i += 2
                 else:
                     i += 1
@@ -276,6 +297,19 @@ def scan_file(path: pathlib.Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    if args == ["--suite"]:
+        # Local bench entry points cover all owned harnesses plus the exact
+        # eight-file scope retained in CI. Run both even when one rejects.
+        harnesses = main([])
+        remediated = main(["--remediated"])
+        return max(harnesses, remediated)
+    if args == ["--remediated"]:
+        paths = [ROOT / name for name in REMEDIATED_PATHS]
+        for path in paths:
+            if not path.is_file() or path.stat().st_size == 0:
+                print(f"::error::missing or empty remediated source: {path}", file=sys.stderr)
+                return 1
+        args = [str(path) for path in paths]
 
     failures: list[str] = []
     scanned = 0

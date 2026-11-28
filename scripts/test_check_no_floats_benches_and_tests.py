@@ -16,6 +16,10 @@ from scripts import check_no_floats_benches_and_tests as gate
 
 
 class CodeOnlyStripperTests(unittest.TestCase):
+    def test_escaped_physical_newline_preserves_source_line_numbers(self) -> None:
+        src = 'const NOTE: &str = "one\\\n two";\nlet x = 1;\n'
+        self.assertEqual(gate.code_only(src).count("\n"), src.count("\n"))
+
     def test_strips_line_comments(self) -> None:
         stripped = gate.code_only("// zero f32/f64 anywhere\nlet x = 1;\n")
         self.assertNotIn("f64", stripped)
@@ -174,6 +178,21 @@ class TestGatedLinesTests(unittest.TestCase):
 
 
 class ScanTestGatedRegionsTests(unittest.TestCase):
+    def test_string_continuation_does_not_shift_float_into_test_region(self) -> None:
+        src = (
+            'const NOTE: &str = "one\\\n two";\n'
+            '#[cfg(test)]\nmod tests {\n    fn exact() { let x = 1; }\n}\n'
+            'fn measurement() { let ratio = 1.5f64; }\n'
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "fixture.rs"
+            path.write_text(src)
+            self.assertEqual(gate.scan_test_gated_regions(path), [])
+            self.assertTrue(gate.scan_file(path))
+            path.write_text(src.replace('let x = 1;', 'let x = 1.5f64;'))
+            failures = gate.scan_test_gated_regions(path)
+            self.assertTrue(any(':5:' in failure for failure in failures))
+
     def write(self, directory: pathlib.Path, contents: str) -> pathlib.Path:
         path = directory / "fixture.rs"
         path.write_text(contents, encoding="utf-8")

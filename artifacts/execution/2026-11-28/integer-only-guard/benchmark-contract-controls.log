@@ -1,0 +1,64 @@
+test_both_runners_reject_release_argument (scripts.test_benchmark_contract.BenchmarkContractTests.test_both_runners_reject_release_argument) ... ok
+test_build_failure_archives_every_planned_case (scripts.test_benchmark_contract.BenchmarkContractTests.test_build_failure_archives_every_planned_case) ... No-floats (benches/tests/bin) gate PASSED (119 files scanned)
+No-floats (benches/tests/bin) gate PASSED (8 files scanned)
+ok
+test_correct_depth_requires_oracle_entries (scripts.test_benchmark_contract.BenchmarkContractTests.test_correct_depth_requires_oracle_entries) ... ok
+test_cross_version_records_keep_debug_contract (scripts.test_benchmark_contract.BenchmarkContractTests.test_cross_version_records_keep_debug_contract) ... ok
+test_debug_and_explicit_nonperformance_evidence_cannot_rank (scripts.test_benchmark_contract.BenchmarkContractTests.test_debug_and_explicit_nonperformance_evidence_cannot_rank) ... ok
+test_debug_command_keeps_seeded_fixtures_out_of_release (scripts.test_benchmark_contract.BenchmarkContractTests.test_debug_command_keeps_seeded_fixtures_out_of_release) ... ok
+test_empty_matrix_is_refused (scripts.test_benchmark_contract.BenchmarkContractTests.test_empty_matrix_is_refused) ... ok
+test_expected_refusal_is_not_arithmetic_or_process_failure (scripts.test_benchmark_contract.BenchmarkContractTests.test_expected_refusal_is_not_arithmetic_or_process_failure) ... ok
+test_malformed_depth_evidence_never_passes (scripts.test_benchmark_contract.BenchmarkContractTests.test_malformed_depth_evidence_never_passes) ... ok
+test_mislabeled_binary_profile_is_refused (scripts.test_benchmark_contract.BenchmarkContractTests.test_mislabeled_binary_profile_is_refused) ... ok
+test_missing_binary_is_archived (scripts.test_benchmark_contract.BenchmarkContractTests.test_missing_binary_is_archived) ... No-floats (benches/tests/bin) gate PASSED (119 files scanned)
+No-floats (benches/tests/bin) gate PASSED (8 files scanned)
+ok
+test_missing_or_failed_process_never_passes (scripts.test_benchmark_contract.BenchmarkContractTests.test_missing_or_failed_process_never_passes) ... ok
+test_operation_mismatch_is_reported (scripts.test_benchmark_contract.BenchmarkContractTests.test_operation_mismatch_is_reported) ... ok
+test_oracle_values_override_a_forged_correct_flag (scripts.test_benchmark_contract.BenchmarkContractTests.test_oracle_values_override_a_forged_correct_flag) ... ok
+test_refusal_evidence_does_not_hide_abnormal_process_exit (scripts.test_benchmark_contract.BenchmarkContractTests.test_refusal_evidence_does_not_hide_abnormal_process_exit) ... ok
+test_release_is_refused_before_build (scripts.test_benchmark_contract.BenchmarkContractTests.test_release_is_refused_before_build) ... ok
+test_release_security_gate_is_preserved (scripts.test_benchmark_contract.BenchmarkContractTests.test_release_security_gate_is_preserved) ... ok
+test_retired_legacy_multiply_is_not_a_plaintext_mismatch (scripts.test_benchmark_contract.BenchmarkContractTests.test_retired_legacy_multiply_is_not_a_plaintext_mismatch) ... ok
+test_typed_operation_refusal_is_unsupported (scripts.test_benchmark_contract.BenchmarkContractTests.test_typed_operation_refusal_is_unsupported) ... ok
+test_wrong_depth_fails_an_observational_sweep (scripts.test_benchmark_contract.BenchmarkContractTests.test_wrong_depth_fails_an_observational_sweep) ... No-floats (benches/tests/bin) gate PASSED (119 files scanned)
+No-floats (benches/tests/bin) gate PASSED (8 files scanned)
+ok
+test_wrong_plaintext_is_red_even_when_process_claims_pass (scripts.test_benchmark_contract.BenchmarkContractTests.test_wrong_plaintext_is_red_even_when_process_claims_pass) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 7.510s
+
+OK
+{
+  "manifest": "/tmp/tmpczk3n_t6/manifest.json",
+  "summary": {
+    "cases": 1,
+    "build_failures": 1,
+    "unrun": 0
+  }
+}
+{
+  "manifest": "/tmp/tmpuqnpqjo9/manifest.json",
+  "summary": {
+    "cases": 1,
+    "build_failures": 0,
+    "unrun": 1
+  }
+}
+{
+  "manifest": "/tmp/tmp0i106s51/manifest.json",
+  "summary": {
+    "cases": 1,
+    "process_failures": 0,
+    "nonzero_exits": 0,
+    "unverified_operation_evidence": 0,
+    "missing_or_invalid_results": 0,
+    "operation_correctness_failures": 1,
+    "depth_complete": 0,
+    "depth_stops": 1,
+    "wrong_plaintext": 1,
+    "unsupported": 0,
+    "unrun": 0
+  }
+}

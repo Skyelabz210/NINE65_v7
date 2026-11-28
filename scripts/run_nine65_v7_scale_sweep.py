@@ -24,7 +24,7 @@ from dataclasses import asdict, dataclass
 from itertools import product
 from typing import Any
 
-from benchmark_contract import build_command, classify_result, evidence_contract
+from benchmark_contract import build_command, check_integer_only_sources, classify_result, evidence_contract
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BINARY = ROOT / "target" / "debug" / "cram_comparative_probe"
@@ -332,6 +332,7 @@ def main() -> int:
     parser.add_argument("--skip-build", action="store_true")
     parser.add_argument("--require-depth-complete", action="store_true")
     args = parser.parse_args()
+    check_integer_only_sources(ROOT)
 
     for name in ("iterations", "mul_iterations", "ct_mul_depth"):
         value = getattr(args, name)

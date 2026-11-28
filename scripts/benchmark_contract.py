@@ -3,8 +3,18 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
+
+
+def check_integer_only_sources(root: Path) -> None:
+    """Run the repository's existing float scanner before a benchmark build/run."""
+    subprocess.run(
+        [sys.executable, str(root / "scripts/check_no_floats_benches_and_tests.py"), "--suite"],
+        cwd=root, check=True,
+    )
 
 
 def build_command(binary: str, cargo_profile: str = "debug", *, insecure: bool = True) -> list[str]:

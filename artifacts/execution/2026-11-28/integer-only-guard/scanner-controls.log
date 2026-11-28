@@ -1,0 +1,30 @@
+test_escaped_physical_newline_preserves_source_line_numbers (scripts.test_check_no_floats_benches_and_tests.CodeOnlyStripperTests.test_escaped_physical_newline_preserves_source_line_numbers) ... ok
+test_leaves_real_code_around_a_stripped_string_intact (scripts.test_check_no_floats_benches_and_tests.CodeOnlyStripperTests.test_leaves_real_code_around_a_stripped_string_intact) ... ok
+test_strips_block_comments_preserving_line_count (scripts.test_check_no_floats_benches_and_tests.CodeOnlyStripperTests.test_strips_block_comments_preserving_line_count) ... ok
+test_strips_decimal_looking_text_inside_strings (scripts.test_check_no_floats_benches_and_tests.CodeOnlyStripperTests.test_strips_decimal_looking_text_inside_strings) ... ok
+test_strips_line_comments (scripts.test_check_no_floats_benches_and_tests.CodeOnlyStripperTests.test_strips_line_comments) ... ok
+test_strips_string_literal_contents (scripts.test_check_no_floats_benches_and_tests.CodeOnlyStripperTests.test_strips_string_literal_contents) ... ok
+test_does_not_flag_a_range (scripts.test_check_no_floats_benches_and_tests.DecimalLiteralPatternTests.test_does_not_flag_a_range) ... ok
+test_does_not_flag_tuple_of_tuple_field_access (scripts.test_check_no_floats_benches_and_tests.DecimalLiteralPatternTests.test_does_not_flag_tuple_of_tuple_field_access) ... ok
+test_does_not_flag_underscore_grouped_integers (scripts.test_check_no_floats_benches_and_tests.DecimalLiteralPatternTests.test_does_not_flag_underscore_grouped_integers) ... ok
+test_flags_a_bare_float_literal (scripts.test_check_no_floats_benches_and_tests.DecimalLiteralPatternTests.test_flags_a_bare_float_literal) ... ok
+test_does_not_flag_f64_as_identifier_prefix (scripts.test_check_no_floats_benches_and_tests.FloatTokenPatternTests.test_does_not_flag_f64_as_identifier_prefix) ... ok
+test_flags_as_cast (scripts.test_check_no_floats_benches_and_tests.FloatTokenPatternTests.test_flags_as_cast) ... ok
+test_flags_associated_path (scripts.test_check_no_floats_benches_and_tests.FloatTokenPatternTests.test_flags_associated_path) ... ok
+test_flags_explicit_type_annotation (scripts.test_check_no_floats_benches_and_tests.FloatTokenPatternTests.test_flags_explicit_type_annotation) ... ok
+test_covers_the_files_this_pr_fixed (scripts.test_check_no_floats_benches_and_tests.IterTargetFilesTests.test_covers_the_files_this_pr_fixed) ... ok
+test_clean_file_has_no_failures (scripts.test_check_no_floats_benches_and_tests.ScanFileTests.test_clean_file_has_no_failures) ... ok
+test_ratio_helper_call_sites_are_clean (scripts.test_check_no_floats_benches_and_tests.ScanFileTests.test_ratio_helper_call_sites_are_clean) ... ok
+test_real_float_type_is_reported_with_line_number (scripts.test_check_no_floats_benches_and_tests.ScanFileTests.test_real_float_type_is_reported_with_line_number) ... ok
+test_scanner_self_test_arrays_do_not_false_positive (scripts.test_check_no_floats_benches_and_tests.ScanFileTests.test_scanner_self_test_arrays_do_not_false_positive) ... ok
+test_flags_a_float_inside_the_gated_region_only (scripts.test_check_no_floats_benches_and_tests.ScanTestGatedRegionsTests.test_flags_a_float_inside_the_gated_region_only) ... ok
+test_named_files_are_clean_after_this_prs_fix (scripts.test_check_no_floats_benches_and_tests.ScanTestGatedRegionsTests.test_named_files_are_clean_after_this_prs_fix) ... ok
+test_string_continuation_does_not_shift_float_into_test_region (scripts.test_check_no_floats_benches_and_tests.ScanTestGatedRegionsTests.test_string_continuation_does_not_shift_float_into_test_region) ... ok
+test_captures_cfg_all_test_feature_gate (scripts.test_check_no_floats_benches_and_tests.TestGatedLinesTests.test_captures_cfg_all_test_feature_gate) ... ok
+test_captures_cfg_test_mod_block (scripts.test_check_no_floats_benches_and_tests.TestGatedLinesTests.test_captures_cfg_test_mod_block) ... ok
+test_production_code_outside_any_gate_is_never_captured (scripts.test_check_no_floats_benches_and_tests.TestGatedLinesTests.test_production_code_outside_any_gate_is_never_captured) ... ok
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.497s
+
+OK

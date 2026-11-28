@@ -15829,13 +15829,14 @@ mod tests {
             let _ = ctx.canonicalize_dual_anchor(&s1);
             acc[5] += t.elapsed().as_micros();
         }
-        let f = |x: u128| x as f64 / iters as f64 / 1000.0;
-        println!("STAGE tensor            {:>8.2} ms", f(acc[0]));
-        println!("STAGE rescale x1        {:>8.2} ms", f(acc[1]));
-        println!("STAGE rescale x3        {:>8.2} ms", f(acc[2]));
-        println!("STAGE relinearize       {:>8.2} ms", f(acc[3]));
-        println!("STAGE add x2            {:>8.2} ms", f(acc[4]));
-        println!("STAGE canonicalize x2   {:>8.2} ms", f(acc[5]));
+        let f =
+            |x: u128| crate::arithmetic::integer_math::format_ratio(x, u128::from(iters) * 1000, 2);
+        println!("STAGE tensor            {:>8} ms", f(acc[0]));
+        println!("STAGE rescale x1        {:>8} ms", f(acc[1]));
+        println!("STAGE rescale x3        {:>8} ms", f(acc[2]));
+        println!("STAGE relinearize       {:>8} ms", f(acc[3]));
+        println!("STAGE add x2            {:>8} ms", f(acc[4]));
+        println!("STAGE canonicalize x2   {:>8} ms", f(acc[5]));
         println!(
             "STAGE num_digits={} base={}",
             keys.eval_key.num_digits, keys.eval_key.decomp_base

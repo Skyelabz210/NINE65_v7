@@ -11,6 +11,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$PROJECT_ROOT"
 
+python3 scripts/check_no_floats_benches_and_tests.py --suite
+
 echo "=== Local workspace tests (development profile) ==="
 result=0
 cargo test --locked --workspace --verbose \

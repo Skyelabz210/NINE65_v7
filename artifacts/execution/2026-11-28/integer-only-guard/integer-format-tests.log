@@ -1,0 +1,23 @@
+
+running 18 tests
+test tests::test_checked_scaled_ratio_basic ... ok
+test tests::test_checked_scaled_ratio_overflow_returns_none_not_panic ... ok
+test tests::test_checked_scaled_ratio_rounding_boundary ... ok
+test tests::test_checked_scaled_ratio_zero_denominator ... ok
+test tests::test_cos_sin_table_properties ... ok
+test tests::test_cos_sin_table_unit_circle ... ok
+test tests::test_fixed_cos_sin ... ok
+test tests::test_format_as_bits ... ok
+test tests::test_format_millibits ... ok
+test tests::test_format_ops ... ok
+test tests::test_format_ratio ... ok
+test tests::test_format_ratio_matches_previous_float_formatting ... ok
+test tests::test_golden_angle_q30 ... ok
+test tests::test_integer_log2 ... ok
+test tests::test_integer_log2_u128 ... ok
+test tests::test_integer_sqrt ... ok
+test tests::test_integer_sqrt_correctness ... ok
+test tests::test_integer_sqrt_u128 ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

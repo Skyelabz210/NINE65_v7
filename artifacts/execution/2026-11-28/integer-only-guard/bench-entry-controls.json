@@ -1,0 +1,16 @@
+[
+  {
+    "runner": "generate_performance_baseline.sh",
+    "control": "Injected suffixed float in existing bench path",
+    "exit_code": 1,
+    "guard_rejected_before_benchmark_or_report_creation": true,
+    "output": "No-floats (benches/tests/bin) gate PASSED (8 files scanned)\nNo-floats (benches/tests/bin) gate FAILED \u2014 1 violation(s) in 6 scanned file(s):\ncrates/nine65/benches/control.rs:1: float_type_or_cast: fn sneaked() { let ratio = 1.5f64; }\nFix: replace with integer-scaled arithmetic (see crates/nine65/src/arithmetic/integer_math.rs: format_ratio, checked_scaled_ratio, integer_sqrt_u128).\n"
+  },
+  {
+    "runner": "run_tests_medium.sh",
+    "control": "Injected suffixed float in existing bench path",
+    "exit_code": 1,
+    "guard_rejected_before_benchmark_or_report_creation": true,
+    "output": "No-floats (benches/tests/bin) gate PASSED (8 files scanned)\nNo-floats (benches/tests/bin) gate FAILED \u2014 1 violation(s) in 6 scanned file(s):\ncrates/nine65/benches/control.rs:1: float_type_or_cast: fn sneaked() { let ratio = 1.5f64; }\nFix: replace with integer-scaled arithmetic (see crates/nine65/src/arithmetic/integer_math.rs: format_ratio, checked_scaled_ratio, integer_sqrt_u128).\n"
+  }
+]
