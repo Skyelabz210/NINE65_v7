@@ -27,10 +27,37 @@ source bytes, compiles every module into a new temporary directory, audits every
 authored definition/structure/theorem, and checks that the sources did not change.
 It does not reuse this project's `.olean` cache. Bundled Lean libraries are used.
 
-- [Machine-readable evidence](evidence/verification.json): source hashes,
+- [Historical machine-readable evidence](evidence/verification.json): source hashes,
   toolchain, declaration inventory, and each declaration's transitive axioms.
-- [Raw build and axiom output](evidence/verification.log).
+- [Historical raw build and axiom output](evidence/verification.log).
 - [Existing CRAM obligation ledger](../CRAMUniversal/docs/cram/PROOF_OBLIGATIONS.md).
+
+Every audit attempt creates a unique `evidence/runs/<UTC-time>-<unique-id>/`
+directory and prints its location. `--output-dir DIR` selects the evidence root;
+attempts then go beneath `DIR/runs/`. Existing receipts and logs are preserved,
+including those from failed or interrupted attempts. There is no mutable
+"latest PASS" file: use the printed attempt directory and its source hashes
+when assessing a particular checkout.
+
+Each attempt records its start and verifier hash in `run.json`. Once inputs
+are captured, `source_snapshot.json` records their hashes and the checkout's
+Git commit (or null outside Git). The hashes bind the exact input bytes,
+including local edits; the Git commit alone does not certify a clean checkout.
+Compiler output streams into that attempt's `verification.log`. Only a
+successful complete build, inventory/axiom audit and unchanged-source check
+publishes `verification.json`, using an atomic rename. It binds the source
+hashes and log hash. A caught failure instead writes `failure.json`, returns
+nonzero, and retains its diagnostic output. An abrupt process termination may
+leave an incomplete attempt with neither final receipt; that is not a success.
+
+The filesystem and runner controls can be run without Lean:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_check_proofs.py' -v
+```
+
+These controls simulate compiler outcomes to check evidence handling. The
+separate pinned Lean build and audit establish the formal proof result.
 
 ## What is proved
 
