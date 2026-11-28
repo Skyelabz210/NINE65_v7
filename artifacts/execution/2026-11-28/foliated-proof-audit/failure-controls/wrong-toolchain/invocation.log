@@ -1,0 +1,2 @@
+Proof audit failed: Wrong toolchain: Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)
+Evidence: /workspace/scratch/fa2c738d69ac/NINE65_v7/artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/wrong-toolchain/runs/20261128T214145Z-7n_zec9a

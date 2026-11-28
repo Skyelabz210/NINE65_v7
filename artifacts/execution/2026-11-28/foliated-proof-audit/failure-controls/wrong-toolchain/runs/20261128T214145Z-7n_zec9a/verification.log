@@ -1,0 +1,10 @@
+$ /workspace/scratch/fa2c738d69ac/tooling/lean-4.27.0-rc1-linux/bin/lean --version
+Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)
+
+Traceback (most recent call last):
+  File "/tmp/foliated-real-control-d5zxg0in/package/scripts/check_proofs.py", line 215, in main
+    report = verify(args.lean, output)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/foliated-real-control-d5zxg0in/package/scripts/check_proofs.py", line 159, in verify
+    raise RuntimeError("Wrong toolchain: " + version)
+RuntimeError: Wrong toolchain: Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)

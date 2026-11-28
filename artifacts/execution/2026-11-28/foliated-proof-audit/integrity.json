@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "baseline_commit": "0f71490ad3d051076b9628cbc90620449e67d921",
+  "published_source_commit": "6a269dee6eed98e3711355fc50be14c402ef33a0",
+  "published_source_tree": "3a0df17e0104c1689910fc2d0121b531a6c87452",
+  "kernel_receipt": "lean4/FoliatedCoprimeGeometry/evidence/runs/20261128T214234Z-i5us5ovf/verification.json",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "machine": "x86_64",
+  "runner_control_count": 14,
+  "real_failure_control_count": 3,
+  "authored_theorems": 67,
+  "audited_authored_declarations": 97,
+  "unchanged_lean_source_sha256": {
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry.lean": "79b386955cfce1d95431df1a372d3e297fb7d2dc3dc4aceb49b6a449710cb976",
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry/Basic.lean": "e4888a9d530733e5895ef0d6d08d6afa8174051e0085989efe0b1711fc468395",
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry/Cocycle.lean": "10b9b910226ee3820b03392b9a6d639e8907762491296b0d9c5f41ea31cf165b",
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry/Cover.lean": "7410163b7315d5e8ff9eb8799af43b87770ba7a0e3beaadbebafcaece7947af8",
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry/Cycles.lean": "12311aad604276e51a0a2c795183aeec15abb8de878af1132ef8ebffdbbe6651",
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry/Integration.lean": "95420e1cfd2f84a375d201830bccc3b04ae4f77fc6769b049823fd9d3cedbaf3",
+    "lean4/FoliatedCoprimeGeometry/FoliatedCoprimeGeometry/Projectors.lean": "e64af0269f3a4a545237f5e9df49c0831f85d89244e41b61de4612d4118aaed9"
+  },
+  "unchanged_historical_evidence_sha256": {
+    "lean4/FoliatedCoprimeGeometry/evidence/verification.json": "b1529def100ac08db47b89a4ccc81ae3f3e92b7360dfb22e75405fcbace10a4c",
+    "lean4/FoliatedCoprimeGeometry/evidence/verification.log": "a03eed3b606979f2e192e0a5aa1690fd85827a6eb3274590a8c6f1a087ee2cc8"
+  },
+  "all_receipt_source_hashes_match_current_bytes": true,
+  "kernel_log_hash_matches_receipt": true
+}

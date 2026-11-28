@@ -1,0 +1,32 @@
+[
+  {
+    "control": "forbidden-source",
+    "mutation": "Append axiom audit_failure_control : False to Basic.lean",
+    "exit_code": 1,
+    "failure_receipt": "artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/forbidden-source/runs/20261128T214143Z-82ezcq60/failure.json",
+    "error": "Unapproved admission or trust escape in /tmp/foliated-real-control-pkj4sxwl/package/FoliatedCoprimeGeometry/Basic.lean",
+    "historical_receipt_and_log_unchanged": true,
+    "no_success_receipt": true,
+    "diagnostic_log_hash_matches": true
+  },
+  {
+    "control": "compiler-failure",
+    "mutation": "Insert theorem compiler_failure_control : False := by trivial before the namespace end in Basic.lean",
+    "exit_code": 1,
+    "failure_receipt": "artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/compiler-failure/runs/20261128T214143Z-zs08rp9y/failure.json",
+    "error": "Lean check failed; see /workspace/scratch/fa2c738d69ac/NINE65_v7/artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/compiler-failure/runs/20261128T214143Z-zs08rp9y/verification.log",
+    "historical_receipt_and_log_unchanged": true,
+    "no_success_receipt": true,
+    "diagnostic_log_hash_matches": true
+  },
+  {
+    "control": "wrong-toolchain",
+    "mutation": "Change lean-toolchain to leanprover/lean4:v4.26.0 while executing official Lean 4.27.0-rc1",
+    "exit_code": 1,
+    "failure_receipt": "artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/wrong-toolchain/runs/20261128T214145Z-7n_zec9a/failure.json",
+    "error": "Wrong toolchain: Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)",
+    "historical_receipt_and_log_unchanged": true,
+    "no_success_receipt": true,
+    "diagnostic_log_hash_matches": true
+  }
+]

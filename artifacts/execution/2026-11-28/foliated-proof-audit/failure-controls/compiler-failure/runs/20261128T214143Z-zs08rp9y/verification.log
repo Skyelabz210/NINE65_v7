@@ -1,0 +1,17 @@
+$ /workspace/scratch/fa2c738d69ac/tooling/lean-4.27.0-rc1-linux/bin/lean --version
+Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)
+
+$ /workspace/scratch/fa2c738d69ac/tooling/lean-4.27.0-rc1-linux/bin/lean -o FoliatedCoprimeGeometry/Basic.olean FoliatedCoprimeGeometry/Basic.lean
+FoliatedCoprimeGeometry/Basic.lean:110:47: error: Tactic `assumption` failed
+
+⊢ False
+
+Traceback (most recent call last):
+  File "/tmp/foliated-real-control-dizj84tv/package/scripts/check_proofs.py", line 215, in main
+    report = verify(args.lean, output)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/foliated-real-control-dizj84tv/package/scripts/check_proofs.py", line 165, in verify
+    run([executable, "-o", str(target.relative_to(build).with_suffix(".olean")),
+  File "/tmp/foliated-real-control-dizj84tv/package/scripts/check_proofs.py", line 149, in run
+    raise RuntimeError("Lean check failed; see " + str(output / "verification.log"))
+RuntimeError: Lean check failed; see /workspace/scratch/fa2c738d69ac/NINE65_v7/artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/compiler-failure/runs/20261128T214143Z-zs08rp9y/verification.log

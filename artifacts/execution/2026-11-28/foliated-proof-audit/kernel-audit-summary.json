@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "toolchain": "leanprover/lean4:v4.27.0-rc1",
+  "lean_version": "Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)",
+  "fresh_temporary_build": true,
+  "project_olean_reused": false,
+  "external_packages": [],
+  "bundled_imports": [
+    "Lean"
+  ],
+  "lean_executable_sha256": "8fadc3ed92cc9decb94c96ee9c0876e91e03a3a5e69138f32114f02789e2766c",
+  "snapshot_unchanged_at_completion": true,
+  "source_git_commit": "c2ddd645d32de9ba41e51f044fa8fd8196f99d45",
+  "authored_theorems": 67,
+  "audited_authored_declarations": 97,
+  "axiom_free_theorems": 0,
+  "used_axioms": [
+    "Quot.sound",
+    "propext"
+  ],
+  "allowed_foundational_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "run_id": "20261128T214041Z-od1atexa",
+  "completed_at_utc": "2026-11-28T21:40:55.601795+00:00",
+  "verification_log_sha256": "e655b08ac770e63c9ce40ea020beb326226beeb43588db089deded8b12006020",
+  "evidence_directory": "/workspace/scratch/fa2c738d69ac/NINE65_v7/lean4/FoliatedCoprimeGeometry/evidence/runs/20261128T214041Z-od1atexa"
+}

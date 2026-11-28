@@ -1,0 +1,8 @@
+{
+  "status": "FAIL",
+  "run_id": "20261128T214143Z-zs08rp9y",
+  "completed_at_utc": "2026-11-28T21:41:44.957606+00:00",
+  "error_type": "RuntimeError",
+  "error": "Lean check failed; see /workspace/scratch/fa2c738d69ac/NINE65_v7/artifacts/execution/2026-11-28/foliated-proof-audit/failure-controls/compiler-failure/runs/20261128T214143Z-zs08rp9y/verification.log",
+  "verification_log_sha256": "01a4257c4ed5bf6162ef7acc840f09a54856362faca4e3435dce82967875cc29"
+}

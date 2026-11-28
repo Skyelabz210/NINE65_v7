@@ -1,0 +1,16 @@
+{
+  "source_git_commit": "6a269dee6eed98e3711355fc50be14c402ef33a0",
+  "source_sha256": {
+    "FoliatedCoprimeGeometry/Basic.lean": "e4888a9d530733e5895ef0d6d08d6afa8174051e0085989efe0b1711fc468395",
+    "FoliatedCoprimeGeometry/Cocycle.lean": "10b9b910226ee3820b03392b9a6d639e8907762491296b0d9c5f41ea31cf165b",
+    "FoliatedCoprimeGeometry/Cover.lean": "7410163b7315d5e8ff9eb8799af43b87770ba7a0e3beaadbebafcaece7947af8",
+    "FoliatedCoprimeGeometry/Cycles.lean": "12311aad604276e51a0a2c795183aeec15abb8de878af1132ef8ebffdbbe6651",
+    "FoliatedCoprimeGeometry/Integration.lean": "95420e1cfd2f84a375d201830bccc3b04ae4f77fc6769b049823fd9d3cedbaf3",
+    "FoliatedCoprimeGeometry/Projectors.lean": "e64af0269f3a4a545237f5e9df49c0831f85d89244e41b61de4612d4118aaed9",
+    "FoliatedCoprimeGeometry.lean": "79b386955cfce1d95431df1a372d3e297fb7d2dc3dc4aceb49b6a449710cb976",
+    "lake-manifest.json": "1d30980a9403830e689ab5a77b5272c2e96b72190466a85fc966858c6b75afc3",
+    "lakefile.toml": "9f5ae6097deaa478bb9858577f0ac82ca22c8a833f4839393cec0c9411e16e53",
+    "lean-toolchain": "194fcae7a59d3268baa175bd3e352dafab6954fe08a5b7caec13bedf36f80315",
+    "scripts/check_proofs.py": "e2f5b1a8d866e38e6b6d1d674dae0ca637ddddbdfdaa5562ef1b49fa376fee59"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "status": "FAIL",
+  "run_id": "20261128T214143Z-82ezcq60",
+  "completed_at_utc": "2026-11-28T21:41:43.624249+00:00",
+  "error_type": "RuntimeError",
+  "error": "Unapproved admission or trust escape in /tmp/foliated-real-control-pkj4sxwl/package/FoliatedCoprimeGeometry/Basic.lean",
+  "verification_log_sha256": "3d7dbbea91ba946299ae95f59d42059fcca8ef474fb5e7e1e42599a81da38230"
+}
