@@ -30,6 +30,7 @@ It does not reuse this project's `.olean` cache. Bundled Lean libraries are used
 - [Historical machine-readable evidence](evidence/verification.json): source hashes,
   toolchain, declaration inventory, and each declaration's transitive axioms.
 - [Historical raw build and axiom output](evidence/verification.log).
+- [Evidence-preservation repair and reproduced audit](../../docs/maintenance/PROOF_AUDIT_EVIDENCE_2026-11-28.md).
 - [Existing CRAM obligation ledger](../CRAMUniversal/docs/cram/PROOF_OBLIGATIONS.md).
 
 Every audit attempt creates a unique `evidence/runs/<UTC-time>-<unique-id>/`

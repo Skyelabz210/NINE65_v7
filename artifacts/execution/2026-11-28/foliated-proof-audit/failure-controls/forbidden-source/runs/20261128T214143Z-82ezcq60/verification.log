@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "/tmp/foliated-real-control-pkj4sxwl/package/scripts/check_proofs.py", line 215, in main
+    report = verify(args.lean, output)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/foliated-real-control-pkj4sxwl/package/scripts/check_proofs.py", line 98, in verify
+    raise RuntimeError("Unapproved admission or trust escape in " + str(path))
+RuntimeError: Unapproved admission or trust escape in /tmp/foliated-real-control-pkj4sxwl/package/FoliatedCoprimeGeometry/Basic.lean

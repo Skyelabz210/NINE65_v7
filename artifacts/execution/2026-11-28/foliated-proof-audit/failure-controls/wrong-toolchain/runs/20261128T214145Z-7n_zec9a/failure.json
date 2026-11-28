@@ -1,0 +1,8 @@
+{
+  "status": "FAIL",
+  "run_id": "20261128T214145Z-7n_zec9a",
+  "completed_at_utc": "2026-11-28T21:41:45.095606+00:00",
+  "error_type": "RuntimeError",
+  "error": "Wrong toolchain: Lean (version 4.27.0-rc1, x86_64-unknown-linux-gnu, commit 2fcce7258eeb6e324366bc25f9058293b04b7547, Release)",
+  "verification_log_sha256": "c9ef3ac9d2dd2c1ed077a6114c1f29f445e85b9aef22d6c7ceabcfb534d045f6"
+}

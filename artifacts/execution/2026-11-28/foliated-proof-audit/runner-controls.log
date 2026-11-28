@@ -1,0 +1,19 @@
+test_absent_historical_evidence_does_not_block_success (test_check_proofs.EvidenceControls.test_absent_historical_evidence_does_not_block_success) ... ok
+test_compiler_failure_retains_attempt_output (test_check_proofs.EvidenceControls.test_compiler_failure_retains_attempt_output) ... ok
+test_failed_receipt_publication_cannot_leave_a_partial_pass (test_check_proofs.EvidenceControls.test_failed_receipt_publication_cannot_leave_a_partial_pass) ... ok
+test_forbidden_source_preserves_history (test_check_proofs.EvidenceControls.test_forbidden_source_preserves_history) ... ok
+test_incomplete_inventory_is_still_fatal (test_check_proofs.EvidenceControls.test_incomplete_inventory_is_still_fatal) ... ok
+test_interrupt_retains_partial_log_and_has_no_pass (test_check_proofs.EvidenceControls.test_interrupt_retains_partial_log_and_has_no_pass) ... ok
+test_missing_executable_preserves_history_and_records_failure (test_check_proofs.EvidenceControls.test_missing_executable_preserves_history_and_records_failure) ... ok
+test_repeated_attempts_preserve_previous_success_and_failure (test_check_proofs.EvidenceControls.test_repeated_attempts_preserve_previous_success_and_failure) ... ok
+test_source_changed_after_snapshot_is_still_fatal (test_check_proofs.EvidenceControls.test_source_changed_after_snapshot_is_still_fatal) ... ok
+test_success_publishes_bound_receipt_and_preserves_history (test_check_proofs.EvidenceControls.test_success_publishes_bound_receipt_and_preserves_history) ... ok
+test_unapproved_axiom_is_still_fatal (test_check_proofs.EvidenceControls.test_unapproved_axiom_is_still_fatal) ... ok
+test_warning_is_still_fatal (test_check_proofs.EvidenceControls.test_warning_is_still_fatal) ... ok
+test_wrong_toolchain_cannot_reuse_historical_pass (test_check_proofs.EvidenceControls.test_wrong_toolchain_cannot_reuse_historical_pass) ... ok
+test_zero_declaration_audit_is_refused (test_check_proofs.EvidenceControls.test_zero_declaration_audit_is_refused) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.357s
+
+OK

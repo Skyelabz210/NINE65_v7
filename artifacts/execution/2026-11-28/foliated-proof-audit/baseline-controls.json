@@ -1,0 +1,16 @@
+[
+  {
+    "control": "rejected-source",
+    "exit_code": 1,
+    "receipt_deleted": true,
+    "log_changed": false,
+    "error": "RuntimeError: Unapproved admission or trust escape in /tmp/proof-audit-red-_uey_lum/package/FoliatedCoprimeGeometry/Basic.lean"
+  },
+  {
+    "control": "failed-compiler",
+    "exit_code": 1,
+    "receipt_deleted": true,
+    "log_changed": true,
+    "error": "RuntimeError: Lean check failed; see /tmp/proof-audit-red-avvvvxv5/package/evidence/verification.log"
+  }
+]
