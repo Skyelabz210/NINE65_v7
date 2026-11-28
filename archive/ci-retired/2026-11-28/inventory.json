@@ -1,0 +1,105 @@
+{
+  "date": "2026-11-28",
+  "repository": "Skyelabz210/NINE65_v7",
+  "source_commit": "2ff493f5d2d3eb6a0a182af16241e410f2d224ba",
+  "source_branch": "main",
+  "owner_instruction": "Retire CI; preserve only the named NINE65_v7 floating-point detection step.",
+  "definitions": [
+    {
+      "original_path": ".github/workflows/app_platform_gates.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/app_platform_gates.yml",
+      "blob_sha": "5eb3ec83cae05f37cf4bbd287b2e030a54db1aaa",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/audit_remediation.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/audit_remediation.yml",
+      "blob_sha": "f159cbd05affa9c724c8b31471f9bafc5c489348",
+      "retained_float_step": true
+    },
+    {
+      "original_path": ".github/workflows/ci.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/ci.yml",
+      "blob_sha": "78612ae531f419fe87c7cc4dc282585ff0174489",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/coq_proofs.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/coq_proofs.yml",
+      "blob_sha": "77feba1a04d3eb17f9012fe8139c71e85e9d92cb",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_exploratory_matrix.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_exploratory_matrix.yml",
+      "blob_sha": "b5f40d4cc51381e201b12b8bd9dd0d86e8b26071",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_public_gates.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_public_gates.yml",
+      "blob_sha": "ac29d7e88627971fe150bf119fe9639a6b0d01c4",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_real_refresh_evidence.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_real_refresh_evidence.yml",
+      "blob_sha": "a3b2d1a890fa470cae8bffa8be0bf81df6c7aecc",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_recumbency_followup.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_recumbency_followup.yml",
+      "blob_sha": "04c261194eaba30be61e11887707c7133ae83110",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_residue_native_gates.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_residue_native_gates.yml",
+      "blob_sha": "d02f35b99459744ae05336820a7f85cbfd72c5d4",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_source_assessment.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_source_assessment.yml",
+      "blob_sha": "a20ac05413d9a0e800a1a746cd3418e221b558c8",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_v6_v7_comparative.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_v6_v7_comparative.yml",
+      "blob_sha": "002c01805bed50569fd4bc285e7500406e1beed5",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/cram_v7_scale_sweep.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/cram_v7_scale_sweep.yml",
+      "blob_sha": "b5bab4a2791f6ed1a4b2c9bfb2925090ba7e8a2a",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/ct_verification.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/ct_verification.yml",
+      "blob_sha": "8969858310b33ac977da26cc4dd4fe5c0a4756fc",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/exactness_focused.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/exactness_focused.yml",
+      "blob_sha": "9feeb91f39c96053efd62c47ef205b8a7c8d1100",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/fuzz_smoke.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/fuzz_smoke.yml",
+      "blob_sha": "717ff442aa401b898242577064daf34d3ea6d106",
+      "retained_float_step": false
+    },
+    {
+      "original_path": ".github/workflows/lean_proofs.yml",
+      "archive_path": "archive/ci-retired/2026-11-28/github-workflows/lean_proofs.yml",
+      "blob_sha": "21ff0c0aa4c86d326473278bdddc975ae0091218",
+      "retained_float_step": false
+    }
+  ]
+}
