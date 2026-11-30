@@ -266,3 +266,23 @@ other crate in this workspace. The earlier "MIT OR Apache-2.0" line here and in
 ## CRAM Opportunity Index — open action item (2026-08-12)
 
 Mirrored from `CRAM_OPPORTUNITY_REPORT.md` entry [35]: arrow-emission reversibility is (operator, dim, prime)-dependent — heat [1,3,1] at dim=8 is singular (one-way) on lanes {3, 5, 7}, two of which sit in `TRANSPORT_CORE`. Transport lane selection must gate on `det(A) mod p != 0` per deployment. Route: `prime-family-engineering` (node pending).
+
+### Order-34 signed phase handoff
+
+`order34::Order34Source` is a trusted local plaintext residue producer. Signed
+descent keeps the six primary residues as-is and independently observes the
+same input modulo 60061. A signed translation advances the six lanes and the
+sister in residue space, without retaining a scalar source or winding. Each
+update issues a new immutable event. The phase query rejects missing, stale,
+and foreign handles even when all observed numbers match. It returns only
+the order-34 and order-10 phases.
+
+```sh
+cargo test --locked -p exact_transcendentals --test order34_phase
+cargo build --locked -p exact_transcendentals --example order34_phase
+printf 'start -1\nadd 1\nadd 30030\n' | target/debug/examples/order34_phase
+```
+
+The Theory of the One analytic adapter consumes these phase pairs from a
+trusted local subprocess. The example is neither a wire authentication scheme
+nor an encrypted FHE producer, and may not be used to infer either guarantee.
