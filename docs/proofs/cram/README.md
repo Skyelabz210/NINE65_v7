@@ -4,6 +4,8 @@ Published collection prepared 2026-11-17. This directory brings the complete loc
 
 ## Start here
 
+- [CRAM Atlas: Safe Basis, fifth operator and evidence map](ATLAS.md)
+
 - [Owner clarification: fixed primary and arbitrary-modulus dependent sisters](FIXED_PRIMARY_SISTER_TRAYS_2026-11-17.md)
 - [Full Prime Family read: role transport, dependent composites and corrections](PRIME_FAMILY_RECONCILIATION_2026-11-17.md)
 - [Current engine specification](../../../lean4/CRAMUniversal/docs/cram/CORE_SPEC.md)
