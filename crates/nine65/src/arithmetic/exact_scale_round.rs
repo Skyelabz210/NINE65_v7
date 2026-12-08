@@ -556,7 +556,11 @@ mod tests {
             bound - 1,
             -(bound - 1),
         ];
-        // Exact rounding ties: Xc * t / Q == k + 1/2.
+        // Near-tie boundary probes on both sides of Xc * t / Q == k + 1/2.
+        // An exact tie is impossible here: 2 * t * Xc = (2k + 1) * Q has no
+        // integer solution because the left side is even and Q (a product of
+        // odd primes) is odd. These points pin the half-up formula next to
+        // where a tie would be.
         for j in -4i128..=4 {
             cases.push((q * (2 * j + 1)) / (2 * t as i128));
             cases.push((q * (2 * j + 1)) / (2 * t as i128) + 1);
