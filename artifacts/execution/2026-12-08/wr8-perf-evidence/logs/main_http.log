@@ -1,0 +1,27 @@
+warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
+package:   /tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/exact_transcendentals/Cargo.toml
+workspace: /tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 0.03s
+     Running tests/wr8_http_perf.rs (/tmp/claude-0/s/176344536871/scratchpad/target_wr8fin/release/deps/wr8_http_perf-27e96f6b8367e74e)
+
+running 1 test
+test wr8_http_measure ... WR-8 http measure: loadavg at start: 1.94 0.87 0.34 1/152 5809
+| parser | zero_byte_get_session | 191 B | parse 2975 ns | write 16673 ns | allocs 16 / 4937 B | Connection: close |
+| parser | small_json_encrypt | 267 B | parse 3147 ns | write 15871 ns | allocs 21 / 5005 B | Connection: close |
+| parser | max_ciphertext_decrypt | 4194621 B | parse 2173269 ns | write 54018 ns | allocs 35 / 20969179 B | Connection: close |
+| parser | zero_byte_get_session_keepalive_requested | 215 B | parse 5261 ns | write 19301 ns | allocs 18 / 4957 B | Connection: close |
+| e2e | zero_byte_get_session | 191 B | 114227 ns | status 404 | 170 B |
+| e2e | small_json_encrypt | 267 B | 102364 ns | status 404 | 170 B |
+| e2e | max_ciphertext_decrypt | 4194621 B | 3824584 ns | status 404 | 170 B |
+| e2e | zero_byte_get_session_keepalive_requested | 215 B | 230043 ns | status 404 | 170 B |
+| e2e | create_session_secure_256 | 234 B | 1940840775 ns | status 201 | 276 B |
+| e2e | real_session_zero_byte_get | 196 B | 331487 ns | status 200 | 252 B |
+| e2e | real_session_small_json_encrypt | 272 B | 86804851 ns | status 200 | 2097420 B |
+| e2e | real_session_max_ciphertext_decrypt_synthetic_field | 4194626 B | 4161574 ns | status 400 | 163 B |
+| e2e | real_session_real_ciphertext_decrypt | 2097586 B | 8291777 ns | status 200 | 146 B |
+WR-8 http measure: loadavg at end: 1.86 0.88 0.34 1/152 6025
+WR-8 http results written to /tmp/claude-0/s/176344536871/scratchpad/wr8_results/main/http_main_dc76788.json
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 4.30s
+

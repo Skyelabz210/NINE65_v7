@@ -1,0 +1,109 @@
+warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
+package:   /tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/exact_transcendentals/Cargo.toml
+workspace: /tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/Cargo.toml
+   Compiling proc-macro2 v1.0.103
+   Compiling quote v1.0.42
+   Compiling unicode-ident v1.0.22
+   Compiling libc v0.2.178
+   Compiling typenum v1.19.0
+   Compiling version_check v0.9.5
+   Compiling serde_core v1.0.228
+   Compiling serde v1.0.228
+   Compiling generic-array v0.14.7
+   Compiling crc32fast v1.5.0
+   Compiling serde_json v1.0.147
+   Compiling virtue v0.0.18
+   Compiling thiserror v1.0.69
+   Compiling cfg-if v1.0.4
+   Compiling syn v2.0.111
+   Compiling bincode_derive v2.0.1
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling nine65 v0.1.0 (/tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/nine65)
+   Compiling digest v0.10.7
+   Compiling itoa v1.0.16
+   Compiling zmij v0.1.7
+   Compiling cpufeatures v0.2.17
+   Compiling unty v0.0.4
+   Compiling memchr v2.7.6
+   Compiling subtle v2.6.1
+   Compiling bincode v2.0.1
+   Compiling getrandom v0.2.16
+   Compiling sha2 v0.10.9
+   Compiling exact_transcendentals v1.0.0 (/tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/exact_transcendentals)
+   Compiling nexgen_rational v0.1.0 (/tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/nexgen_rational)
+   Compiling zeroize_derive v1.4.2
+   Compiling serde_derive v1.0.228
+   Compiling thiserror-impl v1.0.69
+   Compiling zeroize v1.8.2
+   Compiling mana v0.1.0 (/tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/mana)
+   Compiling unhal v0.1.0 (/tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/unhal)
+   Compiling clockwork-core v0.1.0 (/tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/clockwork-core)
+   Compiling zerocopy v0.8.31
+   Compiling zerocopy-derive v0.8.31
+   Compiling getrandom v0.3.4
+   Compiling crossbeam-utils v0.8.21
+   Compiling autocfg v1.5.0
+   Compiling crossbeam-epoch v0.9.21
+   Compiling num-traits v0.2.19
+   Compiling rustix v1.1.3
+   Compiling rand_core v0.9.3
+   Compiling bitflags v2.10.0
+   Compiling regex-syntax v0.8.8
+   Compiling once_cell v1.21.3
+   Compiling either v1.15.0
+   Compiling linux-raw-sys v0.11.0
+   Compiling rayon-core v1.13.0
+   Compiling crossbeam-deque v0.8.6
+   Compiling ppv-lite86 v0.2.21
+   Compiling half v2.7.1
+   Compiling clap_lex v0.7.6
+   Compiling anstyle v1.0.13
+   Compiling plotters-backend v0.3.7
+   Compiling ciborium-io v0.2.2
+   Compiling fastrand v2.3.0
+   Compiling plotters-svg v0.3.7
+   Compiling tempfile v3.24.0
+   Compiling ciborium-ll v0.2.2
+   Compiling clap_builder v4.5.53
+   Compiling regex-automata v0.4.13
+   Compiling itertools v0.10.5
+   Compiling wait-timeout v0.2.1
+   Compiling fnv v1.0.7
+   Compiling quick-error v1.2.3
+   Compiling cast v0.3.0
+   Compiling same-file v1.0.6
+   Compiling bit-vec v0.8.0
+   Compiling bit-set v0.8.0
+   Compiling walkdir v2.5.0
+   Compiling criterion-plot v0.5.0
+   Compiling rusty-fork v0.3.1
+   Compiling regex v1.12.2
+   Compiling clap v4.5.53
+   Compiling rayon v1.11.0
+   Compiling ciborium v0.2.2
+   Compiling plotters v0.3.7
+   Compiling rand_chacha v0.9.0
+   Compiling tinytemplate v1.2.1
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling is-terminal v0.4.17
+   Compiling unarray v0.1.4
+   Compiling rand_core v0.6.4
+   Compiling oorandom v11.1.5
+   Compiling anes v0.1.6
+   Compiling proptest v1.9.0
+   Compiling criterion v0.5.1
+   Compiling rand_chacha v0.3.1
+    Finished `release` profile [optimized] target(s) in 1m 12s
+     Running tests/wr8_perf_evidence.rs (/tmp/claude-0/s/176344536871/scratchpad/target_wr8fin_da/release/deps/wr8_perf_evidence-92662e4be24e564d)
+
+running 1 test
+test wr8_00_generate_seeded_corpus ... corpus secure_128: keys 8320297 bytes sha256 3c8bf92ba9f272dd8cbc90073ecfa555db9265580db8a639ffbcdc9f12a978c0 ; corpus 25 entries 21710526 bytes sha256 cdbca9f6b984fa9492bb7dd86b1aa458ebac482324d1c42dc28f42354b7c7f2f
+corpus secure_128_deep: keys 8316137 bytes sha256 79b584c9e07374c4eadec5de815652d07c946845a8554942bdf2c3e6ce5cbb0e ; corpus 25 entries 21710612 bytes sha256 ba9c4f9e1ef24f4fa7544e5c18e13f410d1bf81260952b6e66dbc69decb0c710
+corpus secure_192: keys 27609665 bytes sha256 84345edbb1a71671df5d832844cddf48dc293e397853f743891190fd27eca84f ; corpus 25 entries 58164646 bytes sha256 1658c3cec4c11bfc314f875747a86e4fe6b078160678f324b52a4c051b36b063
+corpus secure_256: keys 32072582 bytes sha256 127a3d4d20a2a766a56679aef4ff91d86ee5e5fe87af0c20038e6b13595d8ffa ; corpus 25 entries 60622180 bytes sha256 61f71b187aae0e9dc2c15e34bc417c8de129f1a95a6dc0c7240f4efa1b1e8986
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 22.54s
+

@@ -1,0 +1,42 @@
+=== before release c2 start 2026-12-13T11:39:33Z load 1.44 2.43 2.91 1/149 12785
+    exit 0 end 2026-12-13T11:42:27Z
+    test wr8_10_measure ... WR-8 measure: build mode plain-release ; loadavg at start: 1.44 2.43 2.91 1/151 12794
+    WR-8 measure: loadavg at end: 3.78 3.06 3.07 1/151 24236
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 173.93s
+=== after release c2 start 2026-12-13T11:43:27Z load 1.39 2.50 2.88 1/149 24279
+    exit 0 end 2026-12-13T11:46:22Z
+    test wr8_10_measure ... WR-8 measure: build mode plain-release ; loadavg at start: 1.39 2.50 2.88 1/151 24288
+    WR-8 measure: loadavg at end: 3.53 3.07 3.04 1/151 3324
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 174.12s
+=== before da c2 start 2026-12-13T11:47:17Z load 1.41 2.55 2.87 1/148 3368
+    exit 0 end 2026-12-13T11:50:06Z
+    test wr8_10_measure ... WR-8 measure: build mode release+debug-assertions+allow_insecure ; loadavg at start: 1.41 2.55 2.87 1/150 3377
+    WR-8 measure: loadavg at end: 3.90 3.16 3.05 2/150 14805
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 169.16s
+=== after da c2 start 2026-12-13T11:51:06Z load 1.43 2.58 2.86 1/152 14855
+    exit 0 end 2026-12-13T11:53:54Z
+    test wr8_10_measure ... WR-8 measure: build mode release+debug-assertions+allow_insecure ; loadavg at start: 1.43 2.58 2.86 1/154 14864
+    WR-8 measure: loadavg at end: 3.66 3.10 3.01 1/152 26365
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 167.88s
+=== before release c3 start 2026-12-13T11:54:49Z load 1.46 2.58 2.84 1/148 26414
+    exit 0 end 2026-12-13T11:58:39Z
+    test wr8_10_measure ... WR-8 measure: build mode plain-release ; loadavg at start: 1.46 2.58 2.84 1/150 26423
+    WR-8 measure: loadavg at end: 4.12 3.36 3.10 1/150 6233
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 229.50s
+=== after release c3 start 2026-12-13T11:59:44Z load 1.39 2.70 2.88 1/148 6278
+    exit 0 end 2026-12-13T12:03:06Z
+    test wr8_10_measure ... WR-8 measure: build mode plain-release ; loadavg at start: 1.39 2.70 2.88 1/150 6287
+    WR-8 measure: loadavg at end: 3.90 3.23 3.05 1/152 18531
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 202.34s
+=== before da c3 start 2026-12-13T12:04:06Z load 1.43 2.64 2.86 1/148 18580
+    exit 0 end 2026-12-13T12:07:28Z
+    test wr8_10_measure ... WR-8 measure: build mode release+debug-assertions+allow_insecure ; loadavg at start: 1.43 2.64 2.86 1/150 18589
+    WR-8 measure: loadavg at end: 4.11 3.23 3.04 1/150 30788
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 201.18s
+=== after da c3 start 2026-12-13T12:08:33Z load 1.39 2.60 2.83 1/148 30836
+    exit 0 end 2026-12-13T12:11:46Z
+    test wr8_10_measure ... WR-8 measure: build mode release+debug-assertions+allow_insecure ; loadavg at start: 1.39 2.60 2.83 1/150 30845
+    WR-8 measure: loadavg at end: 3.56 3.14 3.01 1/152 10666
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 193.20s
+
+[exited with code 0]

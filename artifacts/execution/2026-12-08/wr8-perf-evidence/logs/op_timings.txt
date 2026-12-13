@@ -1,0 +1,100 @@
+=== op_timings before r1 start 2026-12-13T12:17:23Z load 1.44 2.27 2.65 4/157 22639
+    exit 0 end 2026-12-13T12:18:05Z load 2.47 2.41 2.69 1/154 26075
+    | `secure_128` | 8192 | 4 | 6.59 | 1.842 | 861.79 | 151.99 | 2.91 |
+    | `secure_128_deep` | 8192 | 4 | 7.12 | 1.959 | 810.67 | 146.41 | 2.43 |
+    | `secure_192` | 16384 | 5 | 18.49 | 5.330 | 2572.68 | 383.69 | 6.50 |
+    | `secure_256` | 16384 | 6 | 23.72 | 5.772 | 2890.09 | 433.44 | 8.00 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 30.96s
+=== op_timings after r1 start 2026-12-13T12:18:40Z load 1.38 2.14 2.58 1/150 26128
+    exit 0 end 2026-12-13T12:19:24Z load 2.41 2.29 2.61 1/151 29557
+    | `secure_128` | 8192 | 4 | 8.12 | 2.008 | 894.63 | 162.12 | 3.13 |
+    | `secure_128_deep` | 8192 | 4 | 8.50 | 2.044 | 872.50 | 156.22 | 2.53 |
+    | `secure_192` | 16384 | 5 | 19.32 | 5.317 | 2521.68 | 415.15 | 7.89 |
+    | `secure_256` | 16384 | 6 | 23.76 | 5.769 | 2894.11 | 417.31 | 7.35 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 31.69s
+=== op_timings before r2 start 2026-12-13T12:19:54Z load 1.46 2.07 2.53 1/149 29575
+    exit 0 end 2026-12-13T12:20:27Z load 2.14 2.17 2.55 1/152 593
+    | `secure_128` | 8192 | 4 | 7.48 | 2.069 | 941.50 | 170.86 | 2.64 |
+    | `secure_128_deep` | 8192 | 4 | 8.12 | 1.931 | 872.87 | 159.20 | 2.87 |
+    | `secure_192` | 16384 | 5 | 20.27 | 5.719 | 2609.34 | 418.42 | 7.85 |
+    | `secure_256` | 16384 | 6 | 22.95 | 6.886 | 3055.65 | 411.34 | 7.06 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 32.76s
+=== op_timings after r2 start 2026-12-13T12:20:52Z load 1.41 2.00 2.48 1/153 625
+    exit 0 end 2026-12-13T12:21:24Z load 2.08 2.11 2.50 1/150 4033
+    | `secure_128` | 8192 | 4 | 8.26 | 1.954 | 928.61 | 157.52 | 3.09 |
+    | `secure_128_deep` | 8192 | 4 | 6.87 | 1.885 | 925.45 | 170.96 | 2.84 |
+    | `secure_192` | 16384 | 5 | 21.19 | 5.834 | 2589.73 | 389.12 | 6.76 |
+    | `secure_256` | 16384 | 6 | 25.11 | 5.670 | 3002.03 | 436.84 | 7.89 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 32.25s
+=== op_timings before r3 start 2026-12-13T12:21:44Z load 1.49 1.97 2.44 1/149 4051
+    exit 0 end 2026-12-13T12:22:19Z load 2.70 2.21 2.51 1/149 7454
+    | `secure_128` | 8192 | 4 | 7.40 | 1.982 | 863.05 | 149.98 | 2.44 |
+    | `secure_128_deep` | 8192 | 4 | 7.22 | 1.924 | 859.65 | 175.06 | 2.87 |
+    | `secure_192` | 16384 | 5 | 21.63 | 5.409 | 2926.52 | 452.30 | 8.06 |
+    | `secure_256` | 16384 | 6 | 23.99 | 5.825 | 3158.79 | 473.04 | 7.47 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 34.09s
+=== op_timings after r3 start 2026-12-13T12:22:59Z load 1.38 1.93 2.40 1/149 7484
+    exit 0 end 2026-12-13T12:23:32Z load 2.12 2.07 2.43 1/149 10887
+    | `secure_128` | 8192 | 4 | 7.64 | 1.975 | 892.53 | 153.20 | 2.77 |
+    | `secure_128_deep` | 8192 | 4 | 7.52 | 2.153 | 869.78 | 164.59 | 2.71 |
+    | `secure_192` | 16384 | 5 | 20.53 | 5.443 | 2893.58 | 434.25 | 8.24 |
+    | `secure_256` | 16384 | 6 | 24.84 | 5.911 | 3279.89 | 478.08 | 9.47 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 33.70s
+=== op_timings before r4 start 2026-12-13T12:23:58Z load 1.39 1.90 2.36 1/149 10907
+    exit 0 end 2026-12-13T12:24:29Z load 2.18 2.05 2.40 1/148 14311
+    | `secure_128` | 8192 | 4 | 6.77 | 1.965 | 827.75 | 148.28 | 2.46 |
+    | `secure_128_deep` | 8192 | 4 | 6.47 | 1.828 | 783.88 | 140.58 | 2.44 |
+    | `secure_192` | 16384 | 5 | 18.63 | 5.564 | 2470.47 | 389.23 | 7.87 |
+    | `secure_256` | 16384 | 6 | 26.57 | 6.703 | 3238.02 | 543.40 | 9.83 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 31.82s
+=== op_timings after r4 start 2026-12-13T12:24:54Z load 1.44 1.88 2.33 1/148 14333
+    exit 0 end 2026-12-13T12:25:29Z load 2.63 2.14 2.40 1/148 17735
+    | `secure_128` | 8192 | 4 | 10.19 | 2.141 | 1040.71 | 200.55 | 3.54 |
+    | `secure_128_deep` | 8192 | 4 | 7.79 | 1.884 | 1018.36 | 176.25 | 2.90 |
+    | `secure_192` | 16384 | 5 | 17.52 | 5.381 | 2529.30 | 380.07 | 6.56 |
+    | `secure_256` | 16384 | 6 | 23.27 | 5.941 | 3273.19 | 456.91 | 7.97 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 34.10s
+=== op_timings before r5 start 2026-12-13T12:26:04Z load 1.46 1.90 2.31 1/148 17763
+    exit 0 end 2026-12-13T12:26:33Z load 2.52 2.12 2.37 1/148 21166
+    | `secure_128` | 8192 | 4 | 6.29 | 1.829 | 795.43 | 143.16 | 2.33 |
+    | `secure_128_deep` | 8192 | 4 | 6.35 | 1.811 | 785.07 | 137.63 | 2.28 |
+    | `secure_192` | 16384 | 5 | 18.02 | 5.154 | 2380.85 | 367.61 | 6.37 |
+    | `secure_256` | 16384 | 6 | 20.64 | 5.527 | 2860.45 | 414.08 | 7.40 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 29.32s
+=== op_timings after r5 start 2026-12-13T12:27:08Z load 1.40 1.88 2.28 1/148 21192
+    exit 0 end 2026-12-13T12:27:37Z load 2.57 2.12 2.35 1/148 24595
+    | `secure_128` | 8192 | 4 | 7.17 | 1.837 | 783.76 | 137.78 | 2.35 |
+    | `secure_128_deep` | 8192 | 4 | 6.43 | 1.861 | 760.76 | 137.89 | 2.32 |
+    | `secure_192` | 16384 | 5 | 19.65 | 5.139 | 2388.70 | 374.76 | 7.18 |
+    | `secure_256` | 16384 | 6 | 21.38 | 5.586 | 2799.38 | 382.63 | 6.69 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 28.97s
+=== op_timings before r6 start 2026-12-13T12:28:12Z load 1.43 1.88 2.26 1/149 24624
+    exit 0 end 2026-12-13T12:28:43Z load 2.44 2.08 2.32 1/148 28025
+    | `secure_128` | 8192 | 4 | 7.07 | 1.928 | 879.61 | 153.33 | 2.73 |
+    | `secure_128_deep` | 8192 | 4 | 6.25 | 1.781 | 785.96 | 141.94 | 2.37 |
+    | `secure_192` | 16384 | 5 | 17.95 | 5.287 | 2476.84 | 381.34 | 6.54 |
+    | `secure_256` | 16384 | 6 | 20.57 | 5.518 | 2875.27 | 403.31 | 7.73 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 30.19s
+=== op_timings after r6 start 2026-12-13T12:29:13Z load 1.48 1.88 2.24 1/148 28049
+    exit 0 end 2026-12-13T12:29:46Z load 2.57 2.10 2.31 1/148 31451
+    | `secure_128` | 8192 | 4 | 8.19 | 2.112 | 944.45 | 157.42 | 2.80 |
+    | `secure_128_deep` | 8192 | 4 | 7.70 | 2.303 | 866.98 | 175.08 | 3.70 |
+    | `secure_192` | 16384 | 5 | 22.22 | 6.002 | 2664.21 | 429.74 | 6.85 |
+    | `secure_256` | 16384 | 6 | 22.71 | 5.711 | 3129.16 | 445.09 | 9.63 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 33.22s
+=== op_timings before r7 start 2026-12-13T12:30:21Z load 1.43 1.87 2.22 1/148 31479
+    exit 0 end 2026-12-13T12:30:53Z load 2.28 2.03 2.26 1/154 2507
+    | `secure_128` | 8192 | 4 | 7.66 | 1.956 | 920.99 | 175.08 | 3.24 |
+    | `secure_128_deep` | 8192 | 4 | 8.62 | 1.988 | 901.57 | 170.01 | 3.00 |
+    | `secure_192` | 16384 | 5 | 18.61 | 5.199 | 2429.73 | 375.16 | 6.75 |
+    | `secure_256` | 16384 | 6 | 22.76 | 6.243 | 2957.24 | 407.25 | 8.18 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 31.77s
+=== op_timings after r7 start 2026-12-13T12:31:23Z load 1.38 1.83 2.19 1/150 2545
+    exit 0 end 2026-12-13T12:31:55Z load 2.21 1.99 2.23 1/150 5960
+    | `secure_128` | 8192 | 4 | 6.44 | 2.026 | 837.75 | 150.20 | 2.53 |
+    | `secure_128_deep` | 8192 | 4 | 6.98 | 1.896 | 804.37 | 159.58 | 2.55 |
+    | `secure_192` | 16384 | 5 | 22.98 | 5.314 | 2667.34 | 405.12 | 7.21 |
+    | `secure_256` | 16384 | 6 | 23.70 | 6.491 | 3056.12 | 417.34 | 6.81 |
+    test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 32.21s
+
+[exited with code 0]

@@ -372,6 +372,19 @@ required-features = ["allow_insecure", "serde"]
 name = "architecture_meter"
 required-features = ["architecture-meter", "allow_insecure"]
 
+# WR-8 (PR #115) before/after performance evidence harness; see
+# docs/execution/2026-12-08/WR8_PERF_EVIDENCE.md. Every test in it is
+# #[ignore]d. It needs `serde` for the bincode corpus and the encode/decode
+# measurements. It deliberately does not require `allow_insecure`: the
+# production screen inside `RNSFHEContext::try_new` is compiled out under
+# `allow_insecure`, so issue #85's construction timing is only meaningful in
+# a plain release build. The seeded-corpus generator inside it is compiled
+# only when `allow_insecure` is also enabled (a release build then also
+# needs `-C debug-assertions=on`; see the evidence record).
+[[test]]
+name = "wr8_perf_evidence"
+required-features = ["serde"]
+
 # These diagnostic targets import the optional exact-transcendentals backend.
 [[bin]]
 name = "deep_rigorous_audit"

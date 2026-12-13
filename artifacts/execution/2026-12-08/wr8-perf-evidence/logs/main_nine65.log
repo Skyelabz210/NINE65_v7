@@ -1,0 +1,17 @@
+warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
+package:   /tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/crates/exact_transcendentals/Cargo.toml
+workspace: /tmp/claude-0/s/176344536871/scratchpad/wt_wr8fin/Cargo.toml
+    Finished `release` profile [optimized] target(s) in 0.04s
+     Running tests/wr8_perf_evidence.rs (/tmp/claude-0/s/176344536871/scratchpad/target_wr8fin/release/deps/wr8_perf_evidence-670d95b5469ce466)
+
+running 1 test
+test wr8_10_measure ... WR-8 measure: build mode plain-release ; loadavg at start: 2.20 0.89 0.33 1/155 2346
+| #85 | secure_128 | try_new 6941109 | first encrypt 25860680 | first mul 18872706 | first decrypt 1286616 |
+| #86 | secure_128 | ct json 1859632 B | ct bincode 901175 B | keyset json 2297359 B | keyset bincode 1110840 B |
+| #84 | secure_128 | 25 corpus entries recorded |
+WR-8 measure: loadavg at end: 2.11 0.89 0.34 1/152 5794
+WR-8 results written to /tmp/claude-0/s/176344536871/scratchpad/wr8_results/main/nine65_main_dc76788_release_secure_128.json
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.27s
+

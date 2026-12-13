@@ -1,0 +1,223 @@
+warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
+package:   /tmp/claude-0/s/176344536871/scratchpad/wt_wr8_after/crates/exact_transcendentals/Cargo.toml
+workspace: /tmp/claude-0/s/176344536871/scratchpad/wt_wr8_after/Cargo.toml
+warning: method `should_parallelize` is never used
+   --> crates/unhal/src/accelerator.rs:176:8
+    |
+163 | impl Accelerator {
+    | ---------------- method in this implementation
+...
+176 |     fn should_parallelize(&self, num_lanes: usize) -> bool {
+    |        ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: `unhal` (lib) generated 1 warning
+warning: method `rank` is never used
+   --> crates/nine65/src/arithmetic/main_only_base_ext.rs:332:8
+    |
+186 | impl MainOnlyBaseExt {
+    | -------------------- method in this implementation
+...
+332 |     fn rank(&self, c: &[u64; MAX_LANES]) -> (u64, RankPath) {
+    |        ^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: associated function `with_plan` is never used
+   --> crates/nine65/src/ops/exact_mul.rs:605:19
+    |
+589 | impl<'a> ExactMulEvaluator<'a> {
+    | ------------------------------ associated function in this implementation
+...
+605 |     pub(crate) fn with_plan(ctx: &'a RNSFHEContext, plan: ExactMulPlan) -> Self {
+    |                   ^^^^^^^^^
+
+warning: `nine65` (lib) generated 2 warnings
+warning: `unhal` (lib) generated 1 warning (1 duplicate)
+warning: `nine65` (lib) generated 2 warnings (2 duplicates)
+warning: unused variable: `ntt`
+  --> crates/nine65/src/bin/live_benchmark_comparison.rs:21:9
+   |
+21 |     let ntt = NTTEngine::new(config.q, config.n);
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_ntt`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `i`
+  --> crates/nine65/src/bin/live_benchmark_comparison.rs:47:9
+   |
+47 |     for i in 0..ops_count {
+   |         ^ help: if this is intentional, prefix it with an underscore: `_i`
+
+warning: variable does not need to be mutable
+  --> crates/nine65/src/bin/live_benchmark_comparison.rs:33:9
+   |
+33 |     let mut bootstrap = ClockworkBootstrap::new(&config).ok();
+   |         ----^^^^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` on by default
+
+warning: `nine65` (bin "live_benchmark_comparison") generated 3 warnings (run `cargo fix --bin "live_benchmark_comparison"` to apply 1 suggestion)
+warning: unused import: `SystemTime`
+  --> crates/nine65/src/bin/nine65_bench.rs:14:26
+   |
+14 | use std::time::{Instant, SystemTime};
+   |                          ^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` on by default
+
+warning: unused variable: `keys`
+  --> crates/nine65/src/bin/deep_audit_all.rs:21:9
+   |
+21 |     let keys = KeySet::generate(&config, &ntt, &mut rng);
+   |         ^^^^ help: if this is intentional, prefix it with an underscore: `_keys`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `op_type`
+  --> crates/nine65/src/bin/deep_audit_all.rs:81:14
+   |
+81 |         let (op_type, cost) = if i % 2 == 0 {
+   |              ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_op_type`
+
+warning: variable does not need to be mutable
+  --> crates/nine65/src/bin/deep_audit_all.rs:26:9
+   |
+26 |     let mut bootstrap = ClockworkBootstrap::new(&config).ok();
+   |         ----^^^^^^^^^
+   |         |
+   |         help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` on by default
+
+warning: unused import: `Duration`
+ --> crates/nine65/src/bin/deep_rigorous_audit.rs:5:17
+  |
+5 | use std::time::{Duration, Instant};
+  |                 ^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused variable: `one`
+  --> crates/nine65/src/bin/deep_rigorous_audit.rs:19:9
+   |
+19 |     let one: Vec<i128> = basis.iter().map(|&p| 1 % p).collect();
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_one`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: `nine65` (bin "nine65_bench") generated 1 warning (run `cargo fix --bin "nine65_bench"` to apply 1 suggestion)
+warning: `nine65` (bin "deep_audit_all") generated 3 warnings (run `cargo fix --bin "deep_audit_all"` to apply 1 suggestion)
+warning: `nine65` (bin "deep_rigorous_audit") generated 2 warnings (run `cargo fix --bin "deep_rigorous_audit"` to apply 1 suggestion)
+warning: unused import: `std::time::Instant`
+ --> crates/nine65/src/bin/resilience_audit.rs:7:5
+  |
+7 | use std::time::Instant;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: `nine65` (bin "resilience_audit") generated 1 warning (run `cargo fix --bin "resilience_audit"` to apply 1 suggestion)
+warning: unused variable: `ntt`
+  --> crates/nine65/src/bin/debug_secure_256.rs:16:9
+   |
+16 |     let ntt = NTTEngine::new(config.q, config.n);
+   |         ^^^ help: if this is intentional, prefix it with an underscore: `_ntt`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: use of deprecated method `nine65::ops::BFVEvaluator::<'a>::mul`: Use RNSFHEContext::mul_dual_symmetric() for K-Elimination exact rescaling
+  --> crates/nine65/src/bin/efficiency_audit.rs:51:27
+   |
+51 |         let _ = evaluator.mul(&ct_a, &ct_b);
+   |                           ^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+
+warning: unused variable: `decryptor`
+  --> crates/nine65/src/bin/efficiency_audit.rs:42:9
+   |
+42 |     let decryptor = BFVDecryptor::new(&keys.secret_key, &encoder, &ntt);
+   |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_decryptor`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: `nine65` (bin "debug_secure_256") generated 1 warning
+warning: `nine65` (bin "efficiency_audit") generated 2 warnings
+warning: unused variable: `decrypted`
+  --> crates/nine65/src/bin/max_noise_resilience_test.rs:57:9
+   |
+57 |     let decrypted = ctx.decrypt_dual(&perturbed_ct, &dual_keys.secret_key);
+   |         ^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_decrypted`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused import: `std::time::Instant`
+ --> crates/nine65/src/bin/breaking_point_audit.rs:7:5
+  |
+7 | use std::time::Instant;
+  |     ^^^^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: `nine65` (bin "max_noise_resilience_test") generated 1 warning
+warning: `nine65` (bin "breaking_point_audit") generated 1 warning (run `cargo fix --bin "breaking_point_audit"` to apply 1 suggestion)
+warning: unused import: `U256`
+ --> crates/nine65/src/bin/perturbation_stress_test.rs:5:31
+  |
+5 | use nine65::arithmetic::rns::{U256, U512};
+  |                               ^^^^
+  |
+  = note: `#[warn(unused_imports)]` on by default
+
+warning: unused import: `std::time::Instant`
+ --> crates/nine65/src/bin/perturbation_stress_test.rs:8:5
+  |
+8 | use std::time::Instant;
+  |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused variable: `a2_val`
+  --> crates/nine65/src/bin/perturbation_stress_test.rs:47:10
+   |
+47 |     let (a2_val, a2_metrics) =
+   |          ^^^^^^ help: if this is intentional, prefix it with an underscore: `_a2_val`
+   |
+   = note: `#[warn(unused_variables)]` on by default
+
+warning: unused variable: `seq_val`
+  --> crates/nine65/src/bin/perturbation_stress_test.rs:51:10
+   |
+51 |     let (seq_val, seq_metrics) =
+   |          ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_seq_val`
+
+warning: variable does not need to be mutable
+   --> crates/nine65/src/bin/perturbation_stress_test.rs:133:21
+    |
+133 | fn div_u512_by_u512(mut a: U512, b: U512) -> U512 {
+    |                     ----^
+    |                     |
+    |                     help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` on by default
+
+warning: `nine65` (bin "perturbation_stress_test") generated 5 warnings (run `cargo fix --bin "perturbation_stress_test"` to apply 3 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.08s
+     Running tests/wr8_perf_evidence.rs (/tmp/claude-0/s/176344536871/scratchpad/target_wr8_after_da/release/deps/wr8_perf_evidence-c351cd42fa5fdcda)
+
+running 1 test
+test wr8_10_measure ... WR-8 measure: build mode release+debug-assertions+allow_insecure ; loadavg at start: 1.40 2.59 3.03 1/151 25297
+| #85 | secure_128 | try_new 109001812 | first encrypt 9375882 | first mul 1031637577 | first decrypt 3500042 |
+| #86 | secure_128 | ct json 1859632 B | ct bincode 901175 B | keyset json 2297359 B | keyset bincode 1110840 B |
+| #84 | secure_128 | 25 corpus entries recorded |
+| #85 | secure_128_deep | try_new 93545045 | first encrypt 7781759 | first mul 795258263 | first decrypt 2493760 |
+| #86 | secure_128_deep | ct json 1859459 B | ct bincode 901177 B | keyset json 2288623 B | keyset bincode 1106698 B |
+| #84 | secure_128_deep | 25 corpus entries recorded |
+WR-8 measure: loadavg at end: 3.31 2.88 3.08 1/153 12716
+WR-8 results written to /tmp/claude-0/s/176344536871/scratchpad/wr8_results/nine65_after_da_c1.json
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 117.93s
+

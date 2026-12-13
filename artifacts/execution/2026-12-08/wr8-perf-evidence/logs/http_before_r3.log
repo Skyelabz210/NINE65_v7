@@ -1,0 +1,61 @@
+warning: profiles for the non root package will be ignored, specify profiles at the workspace root:
+package:   /tmp/claude-0/s/176344536871/scratchpad/wt_wr8_before/crates/exact_transcendentals/Cargo.toml
+workspace: /tmp/claude-0/s/176344536871/scratchpad/wt_wr8_before/Cargo.toml
+warning: method `should_parallelize` is never used
+   --> crates/unhal/src/accelerator.rs:176:8
+    |
+163 | impl Accelerator {
+    | ---------------- method in this implementation
+...
+176 |     fn should_parallelize(&self, num_lanes: usize) -> bool {
+    |        ^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: `unhal` (lib) generated 1 warning
+warning: method `rank` is never used
+   --> crates/nine65/src/arithmetic/main_only_base_ext.rs:332:8
+    |
+186 | impl MainOnlyBaseExt {
+    | -------------------- method in this implementation
+...
+332 |     fn rank(&self, c: &[u64; MAX_LANES]) -> (u64, RankPath) {
+    |        ^^^^
+    |
+    = note: `#[warn(dead_code)]` on by default
+
+warning: associated function `with_plan` is never used
+   --> crates/nine65/src/ops/exact_mul.rs:605:19
+    |
+589 | impl<'a> ExactMulEvaluator<'a> {
+    | ------------------------------ associated function in this implementation
+...
+605 |     pub(crate) fn with_plan(ctx: &'a RNSFHEContext, plan: ExactMulPlan) -> Self {
+    |                   ^^^^^^^^^
+
+warning: `nine65` (lib) generated 2 warnings
+warning: `unhal` (lib) generated 1 warning (1 duplicate)
+warning: `nine65` (lib) generated 2 warnings (2 duplicates)
+    Finished `release` profile [optimized] target(s) in 0.05s
+     Running tests/wr8_http_perf.rs (/tmp/claude-0/s/176344536871/scratchpad/target_wr8_before/release/deps/wr8_http_perf-e799b3c566cf6c77)
+
+running 1 test
+test wr8_http_measure ... WR-8 http measure: loadavg at start: 1.14 2.50 2.80 1/155 12570
+| parser | zero_byte_get_session | 191 B | parse 3554 ns | write 14510 ns | allocs 15 / 4873 B | Connection: close |
+| parser | small_json_encrypt | 267 B | parse 4144 ns | write 14742 ns | allocs 20 / 4941 B | Connection: close |
+| parser | max_ciphertext_decrypt | 4194621 B | parse 2680995 ns | write 34247 ns | allocs 34 / 20969115 B | Connection: close |
+| parser | zero_byte_get_session_keepalive_requested | 215 B | parse 9752 ns | write 35770 ns | allocs 17 / 4893 B | Connection: keep-alive |
+| e2e | zero_byte_get_session | 191 B | 99119 ns | status 404 | 170 B |
+| e2e | small_json_encrypt | 267 B | 86904 ns | status 404 | 170 B |
+| e2e | max_ciphertext_decrypt | 4194621 B | 4084287 ns | status 404 | 170 B |
+| e2e | zero_byte_get_session_keepalive_requested | 215 B | 249985 ns | status 404 | 175 B |
+| e2e | create_session_secure_256 | 234 B | 1403626066 ns | status 201 | 276 B |
+| e2e | real_session_zero_byte_get | 196 B | 143029 ns | status 200 | 252 B |
+| e2e | real_session_small_json_encrypt | 272 B | 111672292 ns | status 400 | 163 B |
+| e2e | real_session_max_ciphertext_decrypt_synthetic_field | 4194626 B | 4433712 ns | status 400 | 163 B |
+WR-8 http measure: loadavg at end: 1.13 2.47 2.79 1/151 12985
+WR-8 http results written to /tmp/claude-0/s/176344536871/scratchpad/wr8_results/http_before_r3.json
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.11s
+
