@@ -20,7 +20,7 @@ use crate::arithmetic::NTTEngine;
 use crate::arithmetic::KElimination;
 use crate::errors::{Nine65Error, Nine65Result};
 use crate::keys::EvaluationKey;
-use crate::noise::budget::{NoiseBudget, NoiseExhausted, NoiseOpType};
+use crate::noise::budget::{NoiseBudget, NoiseOpType};
 use crate::ops::encrypt::{BFVEncoder, Ciphertext};
 use crate::params::FHEConfig;
 use crate::ring::RingPolynomial;
@@ -181,17 +181,116 @@ impl<'a> BFVEvaluator<'a> {
             .expect("DESIGN ERROR: Evaluation key required for relinearization - use try_relinearize() or provide eval_key during construction")
     }
 
-    /// Fallible relinearization that returns error if no evaluation key
+    /// Shape agreement between one caller-supplied polynomial and this
+    /// evaluator: the degree must equal the NTT engine's and the modulus
+    /// must equal the evaluator's, which in turn must equal the engine's.
+    ///
+    /// `ntt`, `encoder`, `q` and `eval_key` are independent public fields, so
+    /// a mismatch is caller input. A polynomial shorter than the engine
+    /// degree indexes out of bounds inside the transform; a longer one, or
+    /// one over another modulus, yields a wrong-ring result with no error.
+    /// Three integer comparisons per polynomial; coefficient canonicality
+    /// stays with `Ciphertext::validate` at the deserialization boundary
+    /// (issue #85 item 4).
+    fn check_poly(&self, what: &'static str, poly: &RingPolynomial) -> Nine65Result<()> {
+        if self.q != self.ntt.q {
+            return Err(Nine65Error::ConfigError {
+                message: format!(
+                    "BFVEvaluator: modulus {} does not match NTT engine modulus {}",
+                    self.q, self.ntt.q
+                ),
+            });
+        }
+        if poly.coeffs.len() != self.ntt.n {
+            return Err(Nine65Error::InvalidPolynomialDegree {
+                got: poly.coeffs.len(),
+                expected: self.ntt.n,
+            });
+        }
+        if poly.q != self.q {
+            return Err(Nine65Error::ConfigError {
+                message: format!(
+                    "BFVEvaluator: {} modulus {} does not match evaluator modulus {}",
+                    what, poly.q, self.q
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    /// [`Self::check_poly`] for both components of a ciphertext.
+    fn check_ciphertext(&self, ct: &Ciphertext) -> Nine65Result<()> {
+        self.check_poly("ciphertext c0", &ct.c0)?;
+        self.check_poly("ciphertext c1", &ct.c1)
+    }
+
+    /// Admission for relinearization: an evaluation key must be present and
+    /// structurally usable, and all three tensor components must match this
+    /// evaluator's ring.
+    ///
+    /// The key's public (and deserializable) fields are caller input: a zero
+    /// `decomp_base` divides by zero in the digit decomposition, and
+    /// `levels` larger than `rlk.len()` indexes out of bounds. The structural
+    /// rules are those of [`EvaluationKey::validate`], without its
+    /// per-coefficient range scan.
+    fn check_relinearize_inputs(
+        &self,
+        c0: &RingPolynomial,
+        c1: &RingPolynomial,
+        c2: &RingPolynomial,
+    ) -> Nine65Result<&'a EvaluationKey> {
+        let eval_key = self.eval_key.ok_or(Nine65Error::KeyRegimeMismatch {
+            message: "Evaluation key required for relinearization".to_string(),
+        })?;
+        if eval_key.decomp_base < 2 || !eval_key.decomp_base.is_power_of_two() {
+            return Err(Nine65Error::InvalidParameter {
+                message: format!(
+                    "EvaluationKey: decomp_base {} must be a power of two and at least 2",
+                    eval_key.decomp_base
+                ),
+            });
+        }
+        if eval_key.levels == 0 || eval_key.rlk.len() != eval_key.levels {
+            return Err(Nine65Error::InvalidParameter {
+                message: format!(
+                    "EvaluationKey: rlk len {} must equal a nonzero levels count, got levels {}",
+                    eval_key.rlk.len(),
+                    eval_key.levels
+                ),
+            });
+        }
+        for (rlk_b, rlk_a) in &eval_key.rlk {
+            self.check_poly("evaluation key b", rlk_b)?;
+            self.check_poly("evaluation key a", rlk_a)?;
+        }
+        self.check_poly("tensor c0", c0)?;
+        self.check_poly("tensor c1", c1)?;
+        self.check_poly("tensor c2", c2)?;
+        Ok(eval_key)
+    }
+
+    /// Fallible relinearization: returns a typed error if no evaluation key
+    /// was provided, if the key is structurally malformed, or if a tensor
+    /// component or key polynomial does not match this evaluator's ring.
     pub fn try_relinearize(
         &self,
         c0: &RingPolynomial,
         c1: &RingPolynomial,
         c2: &RingPolynomial,
     ) -> Nine65Result<Ciphertext> {
-        let eval_key = self.eval_key.ok_or(Nine65Error::KeyRegimeMismatch {
-            message: "Evaluation key required for relinearization".to_string(),
-        })?;
+        let eval_key = self.check_relinearize_inputs(c0, c1, c2)?;
+        Ok(self.relinearize_with_key(c0, c1, c2, eval_key))
+    }
 
+    /// Relinearization proper, over inputs already admitted by
+    /// [`Self::check_relinearize_inputs`].
+    fn relinearize_with_key(
+        &self,
+        c0: &RingPolynomial,
+        c1: &RingPolynomial,
+        c2: &RingPolynomial,
+        eval_key: &EvaluationKey,
+    ) -> Ciphertext {
         // Decompose c2 into base-w digits
         let digits = self.decompose(c2, eval_key.decomp_base, eval_key.levels);
 
@@ -210,10 +309,10 @@ impl<'a> BFVEvaluator<'a> {
             c1_new.add_assign_poly(&term1, self.q);
         }
 
-        Ok(Ciphertext {
+        Ciphertext {
             c0: c0_new,
             c1: c1_new,
-        })
+        }
     }
 
     /// Decompose polynomial into base-w digits
@@ -256,7 +355,8 @@ impl<'a> BFVEvaluator<'a> {
 /// Evaluator with automatic noise budget tracking
 ///
 /// Wraps `BFVEvaluator` and tracks noise budget through all operations.
-/// Returns `Err(NoiseExhausted)` when budget is depleted.
+/// Returns `Err(Nine65Error::NoiseBudgetExhausted)` when budget is depleted,
+/// and a typed input error (charging nothing) when an operand is refused.
 ///
 /// # Example
 ///
@@ -351,40 +451,56 @@ impl<'a> TrackedEvaluator<'a> {
     // Tracked Operations (return Result)
     // =========================================================================
 
+    // Every tracked operation admits its caller-supplied operands BEFORE it
+    // debits the ledger, and returns `Nine65Result`: a refused input is a
+    // typed error and costs no budget, and an exhausted budget arrives as
+    // `Nine65Error::NoiseBudgetExhausted` (the `From<NoiseExhausted>`
+    // conversion keeps `required_mb` and `available_mb`). Issue #85 item 4:
+    // these used to return `Result<_, NoiseExhausted>`, which cannot carry an
+    // input error, so `try_add_plain(m >= t)`, `try_relinearize` without a
+    // key and `try_mul_no_relin` on a short polynomial panicked through the
+    // fallible API.
+
     /// Homomorphic addition with noise tracking
-    pub fn try_add(
-        &mut self,
-        ct1: &Ciphertext,
-        ct2: &Ciphertext,
-    ) -> Result<Ciphertext, NoiseExhausted> {
+    pub fn try_add(&mut self, ct1: &Ciphertext, ct2: &Ciphertext) -> Nine65Result<Ciphertext> {
+        self.evaluator.check_ciphertext(ct1)?;
+        self.evaluator.check_ciphertext(ct2)?;
         self.budget
             .consume(NoiseOpType::Add, NoiseBudget::add_cost())?;
         Ok(self.evaluator.add(ct1, ct2))
     }
 
     /// Homomorphic subtraction with noise tracking
-    pub fn try_sub(
-        &mut self,
-        ct1: &Ciphertext,
-        ct2: &Ciphertext,
-    ) -> Result<Ciphertext, NoiseExhausted> {
+    pub fn try_sub(&mut self, ct1: &Ciphertext, ct2: &Ciphertext) -> Nine65Result<Ciphertext> {
+        self.evaluator.check_ciphertext(ct1)?;
+        self.evaluator.check_ciphertext(ct2)?;
         self.budget
             .consume(NoiseOpType::Add, NoiseBudget::add_cost())?;
         Ok(self.evaluator.sub(ct1, ct2))
     }
 
     /// Negate with noise tracking (minimal cost)
-    pub fn try_negate(&mut self, ct: &Ciphertext) -> Result<Ciphertext, NoiseExhausted> {
+    pub fn try_negate(&mut self, ct: &Ciphertext) -> Nine65Result<Ciphertext> {
+        self.evaluator.check_ciphertext(ct)?;
         // Negation has negligible noise impact
         self.budget.consume(NoiseOpType::Add, 100)?;
         Ok(self.evaluator.negate(ct))
     }
 
-    /// Add plaintext with noise tracking
-    pub fn try_add_plain(&mut self, ct: &Ciphertext, m: u64) -> Result<Ciphertext, NoiseExhausted> {
+    /// Add plaintext with noise tracking.
+    ///
+    /// Returns `MessageOutOfBounds` for `m >= t` instead of panicking;
+    /// [`BFVEvaluator::add_plain`] keeps the explicit panic contract.
+    pub fn try_add_plain(&mut self, ct: &Ciphertext, m: u64) -> Nine65Result<Ciphertext> {
+        self.evaluator.check_ciphertext(ct)?;
+        let plain = self.evaluator.encoder.try_encode(m)?;
+        self.evaluator.check_poly("encoded plaintext", &plain)?;
         self.budget
             .consume(NoiseOpType::AddPlain, NoiseBudget::add_plain_cost())?;
-        Ok(self.evaluator.add_plain(ct, m))
+        Ok(Ciphertext {
+            c0: ct.c0.add(&plain, self.evaluator.ntt),
+            c1: ct.c1.clone(),
+        })
     }
 
     /// Multiply by plaintext with noise tracking.
@@ -394,7 +510,8 @@ impl<'a> TrackedEvaluator<'a> {
     /// `m`. That is a degree-0 multiplier, so `||v_out|| = m * ||v_in||`
     /// exactly and there is no ring-expansion factor of `n` to charge. See
     /// `NoiseBudget::mul_plain_scalar_cost`.
-    pub fn try_mul_plain(&mut self, ct: &Ciphertext, m: u64) -> Result<Ciphertext, NoiseExhausted> {
+    pub fn try_mul_plain(&mut self, ct: &Ciphertext, m: u64) -> Nine65Result<Ciphertext> {
+        self.evaluator.check_ciphertext(ct)?;
         self.budget
             .consume(NoiseOpType::MulPlain, NoiseBudget::mul_plain_scalar_cost(m))?;
         Ok(self.evaluator.mul_plain(ct, m))
@@ -405,22 +522,29 @@ impl<'a> TrackedEvaluator<'a> {
         &mut self,
         ct1: &Ciphertext,
         ct2: &Ciphertext,
-    ) -> Result<(RingPolynomial, RingPolynomial, RingPolynomial), NoiseExhausted> {
+    ) -> Nine65Result<(RingPolynomial, RingPolynomial, RingPolynomial)> {
+        self.evaluator.check_ciphertext(ct1)?;
+        self.evaluator.check_ciphertext(ct2)?;
         self.budget
             .consume(NoiseOpType::MulCt, NoiseBudget::mul_ct_cost(self.config))?;
         Ok(self.evaluator.mul_no_relin(ct1, ct2))
     }
 
-    /// Relinearization with noise tracking
+    /// Relinearization with noise tracking.
+    ///
+    /// Returns `KeyRegimeMismatch` when the evaluator holds no evaluation
+    /// key instead of panicking; [`BFVEvaluator::relinearize`] keeps the
+    /// explicit panic contract.
     pub fn try_relinearize(
         &mut self,
         c0: &RingPolynomial,
         c1: &RingPolynomial,
         c2: &RingPolynomial,
-    ) -> Result<Ciphertext, NoiseExhausted> {
+    ) -> Nine65Result<Ciphertext> {
+        let eval_key = self.evaluator.check_relinearize_inputs(c0, c1, c2)?;
         self.budget
             .consume(NoiseOpType::Relin, NoiseBudget::relin_cost(self.config))?;
-        Ok(self.evaluator.relinearize(c0, c1, c2))
+        Ok(self.evaluator.relinearize_with_key(c0, c1, c2, eval_key))
     }
 
     /// Retired. Does not debit the noise ledger and does not return a ciphertext.

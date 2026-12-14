@@ -1,0 +1,80 @@
+# probe of unmodified main dc76788b8dbf2f4df2ada354c1348da748efc17e (git archive export) + probe_main_dc76788.rs as crates/nine65/src/ops/wr8fin_probe_tests.rs
+# $ cargo test --release -p nine65 --lib wr8fin_probe_main_behaviour -- --nocapture --test-threads=1   (rustc 1.89.0, separate target dir)
+PROBE build: debug_assertions=false 
+PROBE rns try_to_int_level(level = primes+1) => PANICKED: Level cannot exceed number of primes
+PROBE rns try_to_int_level(len 1, level 2) => PANICKED: assertion `left == right` failed: RNS representation must have exactly `level` elements   left: 1  right: 2
+PROBE rns wide product = 240615969178610202652278264399768579773 (bits 128), expected value Q-1 = 240615969178610202652278264399768579772
+PROBE rns try_to_int_level(Q in (2^127,2^128), residues of Q-1) => returned Some(240615969178610202652278264399768579772)
+PROBE rns to_int(Q in (2^127,2^128), residues of Q-1) => returned 240615969178610202652278264399768579772
+PROBE ntt_fft try_new(q, n = 1) => returned Ok(1)
+PROBE try_exp_integer_exact(22) => returned Some(3481507329618924060)
+PROBE try_exp_integer_exact(-22) => returned Some(92721037749)
+PROBE try_exp_integer_exact(23) => returned Some(-7481390609085909403)
+PROBE try_exp_integer_exact(-23) => returned Some(108778058728)
+PROBE try_exp_integer_exact(24) => returned Some(-1000000001)
+PROBE try_exp_integer_exact(-24) => returned Some(-1000000000)
+PROBE try_exp_integer_exact(30) => returned Some(0)
+PROBE try_exp_integer_exact(-30) => returned Some(0)
+PROBE try_exp_integer_exact(100) => returned Some(15000000000)
+PROBE try_exp_integer_exact(-100) => returned Some(8589934561000000003)
+PROBE try_ln_integer_exact(i64::MAX, 2^30) => returned Some(-982180)
+PROBE encoder q=0 try_encode(1) => PANICKED: attempt to calculate the remainder with a divisor of zero
+PROBE encoder n=0 try_encode(1) => PANICKED: index out of bounds: the len is 0 but the index is 0
+PROBE encoder q=0 try_encode_vector([1]) => PANICKED: attempt to calculate the remainder with a divisor of zero
+PROBE encryptor short pk try_encrypt_secure => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE encryptor short pk try_encrypt => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE encryptor short plaintext try_encrypt_poly_secure => returned Ok((512, 1024))
+PROBE encryptor engine n/2 try_encrypt_secure => returned Ok(1024)
+PROBE parallel short pk try_encrypt_batch_par_secure => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE SecretKey::try_generate_secure(q = 0) => PANICKED: attempt to calculate the remainder with a divisor of zero
+PROBE KeySet::try_generate_secure(q = 0) => PANICKED: attempt to calculate the remainder with a divisor of zero
+PROBE PublicKey::try_generate_secure(short sk) => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE EvaluationKey::try_generate_secure(short sk) => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE KeySet::try_generate_secure(config n/2 vs engine n) => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE try_relinearize(decomp_base = 0) => PANICKED: attempt to calculate the remainder with a divisor of zero
+PROBE try_relinearize(levels = rlk.len() + 1) => PANICKED: index out of bounds: the len is 2 but the index is 2
+PROBE try_relinearize(short c2) => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE tracked try_add_plain(m = t) => PANICKED: add_plain: message out of bounds: 2053 >= plaintext modulus 2053
+PROBE tracked try_relinearize(no key) => PANICKED: DESIGN ERROR: Evaluation key required for relinearization - use try_relinearize() or provide eval_key during construction: KeyRegimeMismatch { message: "Evaluation key re...
+PROBE tracked try_mul_no_relin(short ct) => PANICKED: range end index 1024 out of range for slice of length 512
+PROBE tracked try_add(short ct) => returned Ok((512, 1024))
+PROBE tracked try_negate(short ct) => returned Ok((512, 1024))
+PROBE RNSFHEContext::try_new(n = 0) => PANICKED: attempt to calculate the remainder with a divisor of zero
+PROBE RNSFHEContext::try_new(n = 1) => returned Ok("Ok(context)")
+PROBE RNSFHEContext::try_new(n = 1000) => PANICKED: Anchor prime 2013265921 is not NTT-compatible with N=1000: (p-1) % 2n = 1920 != 0
+PROBE RNSFHEContext::try_new(n = 2^20) => PANICKED: Anchor prime 3221422081 is not NTT-compatible with N=1048576: (p-1) % 2n = 196608 != 0
+PROBE RNSFHEContext::try_new(zero modulus) => PANICKED: Montgomery modulus must be greater than one
+PROBE RNSFHEContext::try_new(unit modulus) => PANICKED: Montgomery modulus must be greater than one
+PROBE RNSFHEContext::try_new(even modulus) => PANICKED: Montgomery modulus must be odd
+PROBE RNSFHEContext::try_new(composite modulus 2049) => PANICKED: NTT FFT configuration invalid: NTTConfigError { message: "CLASS-F NTT modulus must be prime, got 2049" }
+PROBE RNSFHEContext::try_new(modulus u64::MAX) => PANICKED: Montgomery modulus must be below 2^63
+PROBE RNSFHEContext::try_new(prime 7 without 2N | q-1) => PANICKED: NTT FFT configuration invalid: NTTConfigError { message: "q-1 (6) must be divisible by 2N (2048)" }
+PROBE RNSFHEContext::try_new(repeated prime) => PANICKED: assertion `left != right` failed: Primes must be distinct   left: 998244353  right: 998244353
+PROBE RNSFHEContext::try_new(anchor collision 2013265921) => PANICKED: assertion `left != right` failed: Main and anchor primes must be disjoint   left: 2013265921  right: 2013265921
+PROBE try_decrypt_dual(valid) => returned Ok(5)
+PROBE try_decrypt_dual(one lane) => PANICKED: decrypt centering requires a supported level of at least two lanes
+PROBE try_decrypt_dual(extra lane) => PANICKED: range end index 4 out of range for slice of length 3
+PROBE try_decrypt_dual(short limb) => PANICKED: lane worker panicked: Any { .. }
+PROBE try_decrypt_dual(key with fewer lanes) => PANICKED: assertion `left == right` failed: one residue per active main lane   left: 2  right: 3
+PROBE try_decrypt_auto(Dual, one lane) => PANICKED: decrypt centering requires a supported level of at least two lanes
+PROBE try_decrypt_auto(Single, valid) => returned Ok(5)
+PROBE try_decrypt_auto(Single, dropped lane) => PANICKED: decrypt centering requires a supported level of at least two lanes
+PROBE try_decrypt_auto(Single, short limb) => returned Ok(5)
+PROBE try_decrypt_exact(valid) => returned Ok(7)
+PROBE try_decrypt_exact(short key limb) => PANICKED: range end index 16 out of range for slice of length 8
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1414 filtered out; finished in 0.06s
+EXIT=0
+# $ cargo test --release -p nine65 --lib wr8fin_probe_main_behaviour_2 -- --nocapture --test-threads=1
+PROBE2 build: debug_assertions=false
+PROBE2 expected CRT value = 240615969178532831399820438972103679923
+PROBE rns to_int(wrapping residues) => returned 140949571436204570588724095940104048240
+PROBE rns try_to_int_level(wrapping residues, full level) => returned Some(140949571436204570588724095940104048240)
+PROBE rns to_int_level(wrapping residues, full level) => returned 140949571436204570588724095940104048240
+PROBE rns try_to_int_level(wrapping residues, partial level 3 of 4) => returned Some(140949571436204570588724095940104048240)
+PROBE try_add_auto(one lane, level 1) => returned Ok((1, 1, [8192]))
+PROBE try_add_auto(stale level = main.len() - 1) => returned Ok((3, 3, [8192, 8192, 8192]))
+PROBE try_add_auto(short limb) => returned Ok((4, 4, [8192, 8192, 8192, 8192]))
+PROBE try_add_auto(extra lane, level = lanes + 1) => PANICKED: index out of bounds: the len is 4 but the index is 4
+PROBE try_add_auto(missing anchor) => returned Ok((4, 4, [8192, 8192, 8192, 8192]))
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1415 filtered out; finished in 0.51s
+EXIT=0

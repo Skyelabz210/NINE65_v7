@@ -814,6 +814,44 @@ impl<'a> ExactMulEvaluator<'a> {
         Ok(())
     }
 
+    /// Shape of a caller-supplied secret key against the plan: lane count,
+    /// ring degree and limb lengths only.
+    ///
+    /// Issue #85 item 4. `try_decrypt_exact` multiplies `c1` by the key in
+    /// every main lane; a key limb shorter than `N` indexed out of bounds
+    /// inside the transform, which is a panic through a fallible API. This
+    /// check reads public lengths only -- no residue is inspected, compared
+    /// or formatted -- so it adds no data-dependent work and discloses
+    /// nothing. It is a shape refusal, not the constant-time hardening or
+    /// noise gate the WR-1 owner note on `try_decrypt_exact` rules out.
+    fn check_secret_key_shape(&self, sk: &RNSSecretKey) -> Result<(), ExactMulError> {
+        let lanes = self.plan.main.len();
+        if sk.s.limbs.len() != lanes {
+            return Err(ExactMulError::CiphertextShape {
+                what: "secret key limb count",
+                got: sk.s.limbs.len(),
+                expected: lanes,
+            });
+        }
+        if sk.s.n != self.plan.n {
+            return Err(ExactMulError::CiphertextShape {
+                what: "secret key ring degree",
+                got: sk.s.n,
+                expected: self.plan.n,
+            });
+        }
+        for limb in &sk.s.limbs {
+            if limb.len() != self.plan.n {
+                return Err(ExactMulError::CiphertextShape {
+                    what: "secret key limb length",
+                    got: limb.len(),
+                    expected: self.plan.n,
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// Canonical-residue contract at the external boundary (§C.1).
     ///
     /// Applied to the **stored Montgomery limbs**, which are themselves
@@ -1663,6 +1701,7 @@ impl<'a> ExactMulEvaluator<'a> {
         sk: &RNSSecretKey,
     ) -> Result<u64, ExactMulError> {
         self.check_ciphertext(ct)?;
+        self.check_secret_key_shape(sk)?;
         let ctx = self.ctx;
         let inner_mont = ct.c0.add(&ctx.rns_poly_mul(&ct.c1, &sk.s), &ctx.rns);
         let inner = ctx.convert_from_montgomery_form(&inner_mont);

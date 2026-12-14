@@ -1127,13 +1127,29 @@ impl RNSFHEContext {
     /// # Errors
     ///
     /// Returns `Err` if:
+    /// - The ring degree or a main modulus is malformed: `N` not a power of
+    ///   two of at least 2 or unsupported by the canonical anchor basis, a
+    ///   main modulus that is not a prime below `2^63` with `2N | q - 1`, a
+    ///   repeated main prime, a main prime equal to a canonical anchor prime,
+    ///   or insufficient anchor capacity (see
+    ///   `DualRNSContext::validate_fhe_basis`)
     /// - Config has fewer than 2 primes (use `light_rns` or higher)
-    /// - Q = product of primes does not fit in u128
     /// - Plaintext modulus is zero
     /// - In release builds, the config fails the production security screen
     ///   (see [`crate::params::secure_configs::verify_production_safe_fhe_config`])
+    /// - The main basis exceeds the checked decryption-centering capacity
     #[must_use = "this returns a Result that must be handled"]
     pub fn try_new(config: &FHEConfig) -> Nine65Result<Self> {
+        // Shape first (issue #85 item 4). Every infallible constructor run
+        // below -- `DualRNSContext::for_fhe`, `RNSContext::new`,
+        // `NTTEngine::new`, `MontgomeryContext::new`, `CompareBit::new` --
+        // asserts on the ring degree and the main moduli. Those are
+        // caller-supplied fields of a public struct, so they are refused
+        // here as typed errors once, and the assertions below remain
+        // internal invariants this check has already established. It also
+        // runs before the production screen so that screen only ever
+        // evaluates a supported ring degree.
+        DualRNSContext::validate_fhe_basis(&config.primes, config.n)?;
         // Caller-supplied configuration is untrusted input, so the
         // production-safety screen must return a typed error rather than
         // panic through this fallible constructor (issue #85). The
@@ -1534,7 +1550,23 @@ impl RNSFHEContext {
 
     /// Checked auto-decryption: returns `Err` if noise budget
     /// is exhausted or regime mismatches, instead of silently returning garbage.
+    ///
+    /// The ciphertext and the secret key are admitted against this context
+    /// first (shape only; see [`Self::check_dual_decrypt_shape`] and
+    /// [`Self::check_single_decrypt_shape`]), so a malformed operand is a
+    /// typed error rather than an assertion or an out-of-bounds index inside
+    /// the infallible decrypt it delegates to (issue #85 item 4).
     pub fn try_decrypt_auto(&self, ct: &AutoCiphertext, keys: &AutoKeys) -> Nine65Result<u64> {
+        match (ct, keys) {
+            (AutoCiphertext::Single(c), AutoKeys::Single(k)) => {
+                self.check_single_decrypt_shape(c, &k.secret_key)?
+            }
+            (AutoCiphertext::Dual(c), AutoKeys::Dual(k)) => {
+                self.check_dual_decrypt_shape(c, &k.secret_key)?
+            }
+            // A mixed ciphertext/key regime is refused by the router below.
+            _ => {}
+        }
         let (decoded, margin) = self.decrypt_auto_with_diagnostics(ct, keys)?;
         if margin < 0 {
             Err(Nine65Error::NoiseBudgetExhausted {
@@ -3271,22 +3303,139 @@ impl RNSFHEContext {
         self.decrypt_dual_with_diagnostics(ct, sk).0
     }
 
-    /// Returns `Err(NoiseExhausted)` for a negative floored-Delta diagnostic
-    /// margin. A positive margin measures proximity to the selected decode
-    /// point. A ciphertext which already crossed into another cell can still
-    /// have a positive margin.
+    /// Shape-only admission of a dual ciphertext against this context.
+    ///
+    /// Establishes what the infallible dual-track arithmetic indexes by:
+    /// internal consistency ([`DualRNSCiphertext::validate`]: `level` equals
+    /// the main limb count, every limb has `n` coefficients, `c0` and `c1`
+    /// agree), this context's ring degree, a supported level (at least two
+    /// and at most the configured main lanes), and this context's anchor
+    /// lane count. The cost is proportional to the number of limbs, not to
+    /// `n`: residue canonicality is deliberately NOT rescanned here. It is
+    /// established where untrusted bytes enter
+    /// ([`Self::validate_dual_ciphertext`] / [`Self::decode_dual_ciphertext_bytes`]).
+    /// A non-canonical residue changes no index or length that this check
+    /// guards; it makes the arithmetic result meaningless, which is the
+    /// decoder's contract to refuse, not this shape check's.
+    pub(crate) fn check_dual_ciphertext_shape(&self, ct: &DualRNSCiphertext) -> Nine65Result<()> {
+        ct.validate()?;
+        if ct.c0.n != self.n {
+            return Err(Nine65Error::InvalidPolynomialDegree {
+                got: ct.c0.n,
+                expected: self.n,
+            });
+        }
+        let lanes = self.config.primes.len();
+        if !(2..=lanes).contains(&ct.level) {
+            return Err(Nine65Error::InvalidParameter {
+                message: format!(
+                    "DualRNSCiphertext: level {} is outside this context's supported range 2..={}",
+                    ct.level, lanes
+                ),
+            });
+        }
+        let anchors = self.dual_rns.anchor.primes.len();
+        if ct.c0.anchor.len() != anchors {
+            return Err(Nine65Error::InvalidParameter {
+                message: format!(
+                    "DualRNSCiphertext: anchor limb count {} does not match this context's {} anchor primes",
+                    ct.c0.anchor.len(),
+                    anchors
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    /// Shape-only admission of a dual ciphertext and secret key for
+    /// decryption. The key may carry more main lanes than the ciphertext
+    /// (it is projected down), never fewer. No residue is read or formatted,
+    /// so a refusal cannot disclose secret material.
+    fn check_dual_decrypt_shape(
+        &self,
+        ct: &DualRNSCiphertext,
+        sk: &DualRNSSecretKey,
+    ) -> Nine65Result<()> {
+        self.check_dual_ciphertext_shape(ct)?;
+        let lanes = self.config.primes.len();
+        // Public decode capacity, as in `try_decrypt_dual_scalar`: the exact
+        // decoder works in U256 and needs `Q_level * t` to exist there.
+        let mut factors = self.config.primes[..ct.level].to_vec();
+        factors.push(self.t);
+        if U256::checked_product_u64s(&factors).is_none() {
+            return Err(Nine65Error::Overflow {
+                operation: "dual decryption Q_level*t exceeds U256",
+            });
+        }
+        if sk.s.validate().is_err()
+            || sk.s.n != self.n
+            || !(ct.level..=lanes).contains(&sk.s.main.len())
+            || sk.s.anchor.len() != self.dual_rns.anchor.primes.len()
+        {
+            return Err(Nine65Error::InvalidParameter {
+                message: "invalid dual decryption secret key shape".into(),
+            });
+        }
+        Ok(())
+    }
+
+    /// Shape-only admission of a single-RNS ciphertext and secret key for
+    /// the legacy `u128` decrypt, plus the capacity that decrypt's scalar
+    /// arithmetic assumes: `Q` must fit `u128`, stay at or below `2^127`
+    /// (the CRT accumulator bound, see `RNSContext::try_to_int_level`) and
+    /// leave room for `Q * t + Q / 2`.
+    fn check_single_decrypt_shape(
+        &self,
+        ct: &RNSCiphertext,
+        sk: &RNSSecretKey,
+    ) -> Nine65Result<()> {
+        let lanes = self.config.primes.len();
+        ct.validate(self.n, lanes)?;
+        if sk.s.n != self.n
+            || sk.s.limbs.len() != lanes
+            || sk.s.limbs.iter().any(|limb| limb.len() != self.n)
+        {
+            return Err(Nine65Error::InvalidParameter {
+                message: "invalid single-RNS decryption secret key shape".into(),
+            });
+        }
+        let fits = self.q_product_checked.is_some_and(|q| {
+            q <= (1u128 << 127)
+                && q.checked_mul(self.t as u128)
+                    .and_then(|scaled| scaled.checked_add(q / 2))
+                    .is_some()
+        });
+        if !fits {
+            return Err(Nine65Error::Overflow {
+                operation: "single-RNS decryption: Q * t exceeds the u128 decode range",
+            });
+        }
+        Ok(())
+    }
+
+    /// Returns `Err(Nine65Error::NoiseBudgetExhausted)` for a negative
+    /// floored-Delta diagnostic margin (`required_mb` carries the magnitude,
+    /// `available_mb` is zero). A positive margin measures proximity to the
+    /// selected decode point. A ciphertext which already crossed into another
+    /// cell can still have a positive margin.
+    ///
+    /// The ciphertext and secret key are admitted first
+    /// ([`Self::check_dual_decrypt_shape`]); a malformed operand is a typed
+    /// error instead of an assertion or out-of-bounds index inside
+    /// [`Self::decrypt_dual_with_diagnostics`], which keeps the explicit
+    /// panic contract (issue #85 item 4). This used to return
+    /// `Result<u64, NoiseExhausted>`, which cannot carry an input error.
     pub fn try_decrypt_dual(
         &self,
         ct: &DualRNSCiphertext,
         sk: &DualRNSSecretKey,
-    ) -> Result<u64, crate::noise::budget::NoiseExhausted> {
+    ) -> Nine65Result<u64> {
+        self.check_dual_decrypt_shape(ct, sk)?;
         let (decoded, margin) = self.decrypt_dual_with_diagnostics(ct, sk);
         if margin < 0 {
-            Err(crate::noise::budget::NoiseExhausted {
+            Err(Nine65Error::NoiseBudgetExhausted {
                 required_mb: (-margin) as i64,
                 available_mb: 0,
-                operation_count: 0,
-                last_op: crate::noise::budget::NoiseOpType::MulCt,
             })
         } else {
             Ok(decoded)
@@ -3609,8 +3758,17 @@ impl RNSFHEContext {
             }
         };
 
-        // Check if Q * t fits in u128 (needed for decode arithmetic)
-        if q_level.checked_mul(self.t as u128).is_none() {
+        // The u128 decode below forms `value * t + Q/2` with `value <= Q`,
+        // and reconstructs through the u128 CRT accumulator, which is exact
+        // only for `Q <= 2^127` (see `RNSContext::try_to_int_level`). Route
+        // anything outside that range to the exact U256 path instead of
+        // letting the scalar arithmetic wrap.
+        let fits_u128_decode = q_level <= (1u128 << 127)
+            && q_level
+                .checked_mul(self.t as u128)
+                .and_then(|scaled| scaled.checked_add(q_level / 2))
+                .is_some();
+        if !fits_u128_decode {
             return self.decode_dual_constant_residues_u256(rns_coeff, ct_level);
         }
 

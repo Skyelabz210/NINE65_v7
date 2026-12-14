@@ -1521,6 +1521,60 @@ fn malformed_gadget_key_shapes_are_refused() {
 /// be a typed refusal, exactly like the ciphertext-input checks in
 /// `malformed_ciphertext_shapes_are_refused`, never an index-out-of-bounds
 /// panic or a silently truncated high digit.
+/// Issue #85 item 4: `try_decrypt_exact` validated the ciphertext but not the
+/// secret key, so a key limb shorter than `N` indexed out of bounds inside
+/// the lane transform -- a panic through a fallible API. The key's shape
+/// (public lengths only) is now a typed refusal.
+#[test]
+fn try_decrypt_exact_refuses_malformed_secret_key_shapes() {
+    let ring_n = 16;
+    let primes = vec![998244353u64, 985661441, 754974721, 469762049];
+    let cfg = small_ring_config(primes.clone(), ring_n);
+    let ctx = RNSFHEContext::new(&cfg);
+    let ev = ctx.try_exact_evaluator().expect("evaluator");
+    let mut rng = ShadowHarvester::with_seed(0x8504_0004);
+    let keys = ctx.generate_keys(&mut rng);
+    let ct = ctx.encrypt(7, &keys.public_key, &mut rng);
+    assert_eq!(ev.try_decrypt_exact(&ct, &keys.secret_key), Ok(7));
+
+    let mut short_limb = keys.secret_key.clone();
+    short_limb.s.limbs[2].truncate(ring_n / 2);
+    assert_eq!(
+        ev.try_decrypt_exact(&ct, &short_limb),
+        Err(ExactMulError::CiphertextShape {
+            what: "secret key limb length",
+            got: ring_n / 2,
+            expected: ring_n,
+        })
+    );
+
+    let mut empty_limb = keys.secret_key.clone();
+    empty_limb.s.limbs[0].clear();
+    assert!(ev.try_decrypt_exact(&ct, &empty_limb).is_err());
+
+    let mut missing_lane = keys.secret_key.clone();
+    missing_lane.s.limbs.pop();
+    assert_eq!(
+        ev.try_decrypt_exact(&ct, &missing_lane),
+        Err(ExactMulError::CiphertextShape {
+            what: "secret key limb count",
+            got: primes.len() - 1,
+            expected: primes.len(),
+        })
+    );
+
+    let mut other_degree = keys.secret_key.clone();
+    other_degree.s.n = ring_n * 2;
+    assert_eq!(
+        ev.try_decrypt_exact(&ct, &other_degree),
+        Err(ExactMulError::CiphertextShape {
+            what: "secret key ring degree",
+            got: ring_n * 2,
+            expected: ring_n,
+        })
+    );
+}
+
 #[test]
 fn malformed_tensor_shapes_are_refused() {
     let ring_n = 16;

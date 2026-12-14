@@ -66,11 +66,36 @@ impl BFVEncoder {
             .expect("Message must be less than plaintext modulus")
     }
 
-    /// Fallible encoding: returns error if m >= t
+    /// Refuse encoder parameters that do not describe a ring.
+    ///
+    /// Every field of the encoder is public and is normally copied from a
+    /// caller-built [`FHEConfig`], so `n = 0` (no constant coefficient to
+    /// write) and `q < 2` (`% q` on a zero modulus) are caller input, not
+    /// invariants. Two integer comparisons, once per call (issue #85 item 4).
+    fn check_parameters(&self) -> Nine65Result<()> {
+        if self.n == 0 {
+            return Err(Nine65Error::ConfigError {
+                message: "BFVEncoder: polynomial degree n must be nonzero".to_string(),
+            });
+        }
+        if self.q < 2 {
+            return Err(Nine65Error::ConfigError {
+                message: format!(
+                    "BFVEncoder: ciphertext modulus q must be at least 2, got {}",
+                    self.q
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    /// Fallible encoding: returns error if m >= t, or if the encoder's own
+    /// parameters are malformed (`n = 0` or `q < 2`).
     ///
     /// Use this in production code instead of `encode()` to properly
     /// handle invalid inputs.
     pub fn try_encode(&self, m: u64) -> Nine65Result<RingPolynomial> {
+        self.check_parameters()?;
         if m >= self.t {
             return Err(Nine65Error::MessageOutOfBounds {
                 message: m,
@@ -124,8 +149,10 @@ impl BFVEncoder {
             .expect("Invalid message vector")
     }
 
-    /// Fallible vector encoding: returns error on invalid inputs
+    /// Fallible vector encoding: returns error on invalid inputs, including
+    /// malformed encoder parameters (`n = 0` or `q < 2`).
     pub fn try_encode_vector(&self, msgs: &[u64]) -> Nine65Result<RingPolynomial> {
+        self.check_parameters()?;
         if msgs.len() > self.n {
             return Err(Nine65Error::InvalidPolynomialDegree {
                 got: msgs.len(),
@@ -322,6 +349,57 @@ impl<'a> BFVEncryptor<'a> {
         }
     }
 
+    /// Shape agreement between the encoder, the NTT engine, the public key
+    /// and the plaintext, checked once before any sampling.
+    ///
+    /// The four references are independent public fields, so a mismatched
+    /// degree or modulus is caller input. Without this check a polynomial
+    /// shorter than the engine degree indexes out of bounds inside the
+    /// transform, and a longer one or a different modulus yields a
+    /// ciphertext of the wrong ring without any error. The cost is a fixed
+    /// handful of integer comparisons; coefficient canonicality stays the
+    /// job of [`Ciphertext::validate`] / `PublicKey::validate` at the
+    /// deserialization boundary and is not rescanned here (issue #85 item 4).
+    fn check_shape(&self, plaintext: &RingPolynomial) -> Nine65Result<()> {
+        let n = self.encoder.n;
+        let q = self.encoder.q;
+        if self.ntt.n != n {
+            return Err(Nine65Error::InvalidPolynomialDegree {
+                got: n,
+                expected: self.ntt.n,
+            });
+        }
+        if self.ntt.q != q {
+            return Err(Nine65Error::ConfigError {
+                message: format!(
+                    "BFVEncryptor: encoder modulus {} does not match NTT engine modulus {}",
+                    q, self.ntt.q
+                ),
+            });
+        }
+        for (name, poly) in [
+            ("public key pk0", &self.pk.pk0),
+            ("public key pk1", &self.pk.pk1),
+            ("plaintext", plaintext),
+        ] {
+            if poly.coeffs.len() != n {
+                return Err(Nine65Error::InvalidPolynomialDegree {
+                    got: poly.coeffs.len(),
+                    expected: n,
+                });
+            }
+            if poly.q != q {
+                return Err(Nine65Error::ConfigError {
+                    message: format!(
+                        "BFVEncryptor: {} modulus {} does not match encoder modulus {}",
+                        name, poly.q, q
+                    ),
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// Encrypt a message with deterministic test randomness.
     ///
     /// # Panics
@@ -377,14 +455,16 @@ impl<'a> BFVEncryptor<'a> {
     /// Fallible polynomial encryption with deterministic test randomness.
     ///
     /// Returns `ConfigError` before sampling when the release RNG policy
-    /// rejects the harvester. The caller must supply compatible polynomial,
-    /// key and NTT dimensions, as for [`Self::encrypt_poly`].
+    /// rejects the harvester, and a typed shape error (also before sampling)
+    /// when the polynomial, key, encoder and NTT dimensions or moduli do not
+    /// agree. [`Self::encrypt_poly`] panics on the same conditions.
     pub fn try_encrypt_poly(
         &self,
         plaintext: &RingPolynomial,
         harvester: &mut ShadowHarvester,
     ) -> Nine65Result<Ciphertext> {
         try_require_secure_rng(harvester, "BFVEncryptor::encrypt_poly")?;
+        self.check_shape(plaintext)?;
         let n = self.encoder.n;
         let q = self.encoder.q;
 
@@ -496,8 +576,9 @@ impl<'a> BFVEncryptor<'a> {
     /// Fallible polynomial encryption using a generic RNG.
     ///
     /// Returns `ConfigError` before sampling when the release RNG policy
-    /// rejects the RNG. The caller must supply compatible polynomial, key and
-    /// NTT dimensions. For fallible OS entropy access, prefer
+    /// rejects the RNG, and a typed shape error (also before sampling) when
+    /// the polynomial, key, encoder and NTT dimensions or moduli do not
+    /// agree. For fallible OS entropy access, prefer
     /// [`Self::try_encrypt_poly_secure`]; `FheRng` sampling itself is infallible.
     pub fn try_encrypt_poly_with_rng<R: FheRng>(
         &self,
@@ -505,6 +586,7 @@ impl<'a> BFVEncryptor<'a> {
         rng: &mut R,
     ) -> Nine65Result<Ciphertext> {
         try_require_secure_rng(rng, "BFVEncryptor::encrypt_poly_with_rng")?;
+        self.check_shape(plaintext)?;
         let n = self.encoder.n;
         let q = self.encoder.q;
 
@@ -533,7 +615,11 @@ impl<'a> BFVEncryptor<'a> {
     }
 
     /// Fallible secure polynomial encryption using OS CSPRNG.
+    ///
+    /// Returns a typed shape error before sampling when the polynomial, key,
+    /// encoder and NTT dimensions or moduli do not agree.
     pub fn try_encrypt_poly_secure(&self, plaintext: &RingPolynomial) -> Nine65Result<Ciphertext> {
+        self.check_shape(plaintext)?;
         let n = self.encoder.n;
         let q = self.encoder.q;
 

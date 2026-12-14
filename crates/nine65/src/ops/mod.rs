@@ -55,6 +55,9 @@ pub mod public_phase_clock;
 pub mod public_refresh_source;
 pub mod rns_fhe;
 pub mod rns_galois;
+// Issue #85 item 4: invalid caller input to a `try_*` API is a typed error.
+#[cfg(test)]
+mod try_api_boundary_tests;
 // REMOVED (G19, legacy duplicate stack): `pub mod rns_mul;` used to define a
 // second, independent RNSEvaluator/DualRNS* stack (duplicate DualRNSPoly,
 // DualRNSCiphertext, DualRNSSecretKey, DualRNSPublicKey types distinct from

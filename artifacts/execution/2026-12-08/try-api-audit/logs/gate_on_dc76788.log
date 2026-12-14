@@ -1,0 +1,5 @@
+$ python3 scripts/check_try_api_prefix.py --repo-root <export of dc76788>
+VIOLATION crates/nine65/src/arithmetic/rns.rs:998: `assert!` in the caller-validation prefix of `try_to_int_level` (defined at line 997)
+VIOLATION crates/nine65/src/arithmetic/rns.rs:1002: `assert_eq!` in the caller-validation prefix of `try_to_int_level` (defined at line 997)
+check_try_api_prefix: scanned 86 try_* function(s) in 21 file(s); 2 violation(s)
+EXIT=1

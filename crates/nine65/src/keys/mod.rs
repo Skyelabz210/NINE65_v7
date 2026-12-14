@@ -35,6 +35,77 @@ use crate::params::FHEConfig;
 use crate::ring::RingPolynomial;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
+/// Refuse a caller-built configuration that cannot describe a key ring.
+///
+/// `FHEConfig` has public fields, so `n = 0` and `q < 2` are caller input.
+/// `q = 0` reaches `% q` in [`RingPolynomial::from_coeffs`] (division by
+/// zero) and wraps `q - 1`; neither is an invariant a fallible key generator
+/// may assert (issue #85 item 4).
+fn check_keygen_config(config: &FHEConfig) -> Nine65Result<()> {
+    if config.n == 0 {
+        return Err(Nine65Error::ConfigError {
+            message: "key generation requires a nonzero polynomial degree n".to_string(),
+        });
+    }
+    if config.q < 2 {
+        return Err(Nine65Error::ConfigError {
+            message: format!(
+                "key generation requires a ciphertext modulus q of at least 2, got {}",
+                config.q
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// Refuse a configuration whose ring differs from the NTT engine's.
+///
+/// The engine was built by its own validated constructor, so agreement with
+/// it also establishes that `q` is an odd prime below `2^63` and `n` a power
+/// of two. A mismatch would otherwise multiply polynomials of one length in
+/// an engine of another (out-of-bounds slice when shorter, wrong ring when
+/// longer) or reduce by a modulus the engine does not use.
+fn check_keygen_engine(config: &FHEConfig, ntt: &NTTEngine) -> Nine65Result<()> {
+    check_keygen_config(config)?;
+    if config.n != ntt.n {
+        return Err(Nine65Error::InvalidPolynomialDegree {
+            got: config.n,
+            expected: ntt.n,
+        });
+    }
+    if config.q != ntt.q {
+        return Err(Nine65Error::ConfigError {
+            message: format!(
+                "key generation: config modulus {} does not match NTT engine modulus {}",
+                config.q, ntt.q
+            ),
+        });
+    }
+    Ok(())
+}
+
+/// Refuse a secret key whose shape differs from the configuration's.
+///
+/// Shape only (length and modulus tag). Coefficients are not inspected and
+/// never formatted, so a refusal cannot disclose secret material.
+fn check_keygen_secret(sk: &SecretKey, config: &FHEConfig) -> Nine65Result<()> {
+    if sk.s.coeffs.len() != config.n {
+        return Err(Nine65Error::InvalidPolynomialDegree {
+            got: sk.s.coeffs.len(),
+            expected: config.n,
+        });
+    }
+    if sk.s.q != config.q {
+        return Err(Nine65Error::ConfigError {
+            message: format!(
+                "key generation: secret key modulus {} does not match config modulus {}",
+                sk.s.q, config.q
+            ),
+        });
+    }
+    Ok(())
+}
+
 /// Secret Key: ternary polynomial s ∈ R_q
 ///
 /// # Security
@@ -83,7 +154,10 @@ impl SecretKey {
     }
 
     /// Fallible secure secret key generation.
+    ///
+    /// Returns `ConfigError` for `n = 0` or `q < 2` before any sampling.
     pub fn try_generate_secure(config: &FHEConfig) -> Nine65Result<Self> {
+        check_keygen_config(config)?;
         // Secret material: both temporaries are zeroized on drop rather than
         // left, un-cleared, in freed heap memory once `s` is built from them.
         let ternary: Zeroizing<Vec<i64>> =
@@ -168,11 +242,16 @@ impl PublicKey {
     }
 
     /// Fallible secure public key generation.
+    ///
+    /// Returns a typed error before any sampling when the configuration, the
+    /// NTT engine and the secret key do not describe the same ring.
     pub fn try_generate_secure(
         sk: &SecretKey,
         config: &FHEConfig,
         ntt: &NTTEngine,
     ) -> Nine65Result<Self> {
+        check_keygen_engine(config, ntt)?;
+        check_keygen_secret(sk, config)?;
         // a ← uniform random (CSPRNG)
         let a_coeffs = try_secure_uniform_vector(config.n, config.q).map_err(|e| {
             Nine65Error::KeyGenFailed {
@@ -306,11 +385,16 @@ impl EvaluationKey {
     }
 
     /// Fallible secure evaluation key generation.
+    ///
+    /// Returns a typed error before any sampling when the configuration, the
+    /// NTT engine and the secret key do not describe the same ring.
     pub fn try_generate_secure(
         sk: &SecretKey,
         config: &FHEConfig,
         ntt: &NTTEngine,
     ) -> Nine65Result<Self> {
+        check_keygen_engine(config, ntt)?;
+        check_keygen_secret(sk, config)?;
         let decomp_base = 1u64 << 16; // T = 2^16
         let q_bits = 64 - config.q.leading_zeros() as usize;
         let levels = q_bits.div_ceil(16);
@@ -645,7 +729,12 @@ impl KeySet {
     }
 
     /// Fallible secure keyset generation.
+    ///
+    /// Checks that the configuration and the NTT engine describe the same
+    /// ring before the secret key is sampled, so a mismatch is refused
+    /// without generating any key material.
     pub fn try_generate_secure(config: &FHEConfig, ntt: &NTTEngine) -> Nine65Result<Self> {
+        check_keygen_engine(config, ntt)?;
         let secret_key = SecretKey::try_generate_secure(config)?;
         let public_key = PublicKey::try_generate_secure(&secret_key, config, ntt)?;
         let eval_key = EvaluationKey::try_generate_secure(&secret_key, config, ntt)?;

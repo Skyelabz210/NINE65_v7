@@ -75,6 +75,24 @@ fn median_ns(values: &[u128]) -> u128 {
     v[v.len() / 2]
 }
 
+/// `required_mb` of a `try_decrypt_dual` refusal.
+///
+/// `try_decrypt_dual` returned `Result<u64, NoiseExhausted>` when the
+/// measured copy of this harness ran; since the issue #85 item 4 audit it
+/// returns `Nine65Result<u64>` so it can also refuse a malformed operand.
+/// A negative diagnostic margin is `NoiseBudgetExhausted` with the same
+/// `required_mb` figure. Any other refusal on this seeded, well-formed corpus
+/// would be a behaviour change, so it fails the run instead of being
+/// recorded as a noise outcome.
+fn noise_required_mb(error: &nine65::errors::Nine65Error) -> i64 {
+    match error {
+        nine65::errors::Nine65Error::NoiseBudgetExhausted { required_mb, .. } => *required_mb,
+        other => {
+            panic!("try_decrypt_dual refused a corpus ciphertext for a non-noise reason: {other}")
+        }
+    }
+}
+
 fn sha256_hex(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     let mut s = String::with_capacity(64);
@@ -664,7 +682,7 @@ fn measure_diagnostics(
                 assert_eq!(v, *expected, "{name} {label}: try_decrypt_dual value");
                 "\"ok\"".to_string()
             }
-            Err(e) => format!("\"err:required_mb={}\"", e.required_mb),
+            Err(e) => format!("\"err:required_mb={}\"", noise_required_mb(&e)),
         };
         entries.push(format!(
             "{{\"label\":\"{label}\",\"level\":{},\"expected\":{expected},\"upper_half\":{},\"decoded\":{decoded},\"margin\":{margin},\"try_decrypt_dual\":{outcome}}}",
@@ -719,7 +737,7 @@ fn measure_diagnostics(
                 }
                 Err(e) => {
                     assert!(!ok_ref);
-                    assert_eq!(e.required_mb, (-margin_ref) as i64);
+                    assert_eq!(noise_required_mb(&e), (-margin_ref) as i64);
                 }
             }
         }

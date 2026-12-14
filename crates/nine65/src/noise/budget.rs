@@ -168,6 +168,19 @@ impl std::fmt::Display for NoiseExhausted {
 
 impl std::error::Error for NoiseExhausted {}
 
+/// Fallible APIs that must also report invalid caller input return
+/// [`crate::errors::Nine65Error`]; an exhausted ledger maps onto its existing
+/// `NoiseBudgetExhausted` variant with the two millibit figures preserved.
+/// `operation_count` and `last_op` remain readable from the ledger itself.
+impl From<NoiseExhausted> for crate::errors::Nine65Error {
+    fn from(exhausted: NoiseExhausted) -> Self {
+        crate::errors::Nine65Error::NoiseBudgetExhausted {
+            required_mb: exhausted.required_mb,
+            available_mb: exhausted.available_mb,
+        }
+    }
+}
+
 /// Multiply an ordered factor vector into exact little-endian `u64` limbs.
 fn exact_product_limbs(factors: &[u64]) -> Vec<u64> {
     let mut limbs = vec![1u64];

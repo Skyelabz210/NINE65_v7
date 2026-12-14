@@ -56,9 +56,15 @@ impl NTTEngineFFT {
                 message: format!("NTT modulus exceeds the Montgomery range below 2^63: {q}"),
             });
         }
-        if !n.is_power_of_two() {
+        // N = 1 has no butterfly stage: `log_n = 0` would make the
+        // bit-reversal shift `usize::BITS - log_n` equal to the word width,
+        // which traps under overflow checks (dev/test profiles) and is only
+        // accidentally right when the shift amount wraps in release. Refuse
+        // it here, once, instead of guarding the index helper in the kernels
+        // (issue #85 item 4).
+        if !n.is_power_of_two() || n < 2 {
             return Err(Nine65Error::NTTConfigError {
-                message: format!("N must be a nonzero power of 2, got {n}"),
+                message: format!("N must be a power of 2 and at least 2, got {n}"),
             });
         }
         if !is_prime(q) {
@@ -587,6 +593,40 @@ mod tests {
         let engine = NTTEngineFFT::new(TEST_PRIME, 8);
         let original = vec![1, 2, 3, 4, 5, 6, 7, 8];
         assert_eq!(engine.intt(&engine.ntt(&original)), original);
+    }
+
+    /// Issue #85 item 4: `N = 1` reached `value.reverse_bits() >> usize::BITS`
+    /// in the table setup, a shift overflow that panics wherever overflow
+    /// checks are on. The fallible constructor now refuses it with a typed
+    /// error, along with every other malformed degree.
+    #[test]
+    fn try_new_refuses_degenerate_degrees_without_panicking() {
+        for n in [0usize, 1, 3, 6, usize::MAX] {
+            assert!(
+                matches!(
+                    NTTEngineFFT::try_new(TEST_PRIME, n),
+                    Err(Nine65Error::NTTConfigError { .. })
+                ),
+                "n = {n}"
+            );
+        }
+        // The smallest admitted degree still constructs and multiplies.
+        let engine = NTTEngineFFT::try_new(TEST_PRIME, 2).expect("n = 2");
+        assert_eq!(engine.multiply(&[1, 1], &[1, 1]), vec![0, 2]);
+    }
+
+    /// Malformed moduli are typed errors, never Montgomery-setup asserts.
+    #[test]
+    fn try_new_refuses_malformed_moduli_without_panicking() {
+        for q in [0u64, 1, 2, 4, 9, 998_244_351, 1 << 63, u64::MAX] {
+            assert!(
+                matches!(
+                    NTTEngineFFT::try_new(q, 8),
+                    Err(Nine65Error::NTTConfigError { .. })
+                ),
+                "q = {q}"
+            );
+        }
     }
 
     #[test]

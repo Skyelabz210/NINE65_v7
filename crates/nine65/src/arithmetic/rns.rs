@@ -986,15 +986,13 @@ impl RNSContext {
     /// The `rns` slice should have exactly `level` elements.
     ///
     /// # Panics
-    /// Panics if the partial prime product overflows u128. Callers that may
-    /// exceed u128 should use `to_u256_level` or `try_to_int_level` instead.
+    /// This is the explicit-panic wrapper around [`Self::try_to_int_level`]:
+    /// it panics if `level` exceeds the number of primes, if `rns` does not
+    /// hold exactly `level` residues, or if the level product cannot be
+    /// reconstructed in `u128` (it overflows `u128`, or exceeds `2^127` so
+    /// the `u128` CRT accumulator could wrap). Callers that may exceed that
+    /// range should use `to_u256_level` or `try_to_int_level` instead.
     pub fn to_int_level(&self, rns: &[u64], level: usize) -> u128 {
-        self.try_to_int_level(rns, level)
-            .expect("Partial product overflow: use to_u256_level for large-Q configs")
-    }
-
-    /// Fallible variant: returns `None` if the partial prime product overflows u128.
-    pub fn try_to_int_level(&self, rns: &[u64], level: usize) -> Option<u128> {
         assert!(
             level <= self.primes.len(),
             "Level cannot exceed number of primes"
@@ -1004,10 +1002,35 @@ impl RNSContext {
             level,
             "RNS representation must have exactly `level` elements"
         );
+        self.try_to_int_level(rns, level)
+            .expect("Partial product overflow: use to_u256_level for large-Q configs")
+    }
+
+    /// Fallible variant of [`Self::to_int_level`]: never panics on a
+    /// caller-supplied `level` or slice (issue #85 item 4).
+    ///
+    /// Returns `None` when
+    /// - `level` exceeds the number of primes in this context,
+    /// - `rns` does not hold exactly `level` residues, or
+    /// - the level product `Q_level` overflows `u128` or exceeds `2^127`.
+    ///
+    /// The last bound is the exactness condition of the `u128` accumulator
+    /// used here and in [`Self::to_int`]: both operands of
+    /// `(result + contribution) % Q_level` are below `Q_level`, so the sum is
+    /// below `2 * Q_level` and cannot wrap exactly when `Q_level <= 2^127`.
+    /// A wider level is refused here instead of returning a wrapped value;
+    /// use `to_u256_level` for it.
+    pub fn try_to_int_level(&self, rns: &[u64], level: usize) -> Option<u128> {
+        /// Largest level product whose `u128` CRT accumulation cannot wrap.
+        const U128_CRT_ACCUMULATOR_LIMIT: u128 = 1u128 << 127;
+
+        if level > self.primes.len() || rns.len() != level {
+            return None;
+        }
 
         if level == self.primes.len() {
-            // If the full product overflows u128 (sentinel value 0), return None.
-            if self.product == 0 {
+            // The full product overflowing u128 is stored as the sentinel 0.
+            if self.product == 0 || self.product > U128_CRT_ACCUMULATOR_LIMIT {
                 return None;
             }
             return Some(self.to_int(rns));
@@ -1018,6 +1041,9 @@ impl RNSContext {
         let partial_product: u128 = partial_primes
             .iter()
             .try_fold(1u128, |acc, &p| acc.checked_mul(p as u128))?;
+        if partial_product > U128_CRT_ACCUMULATOR_LIMIT {
+            return None;
+        }
 
         #[cfg(feature = "architecture-meter")]
         self.architecture_meter
@@ -2131,6 +2157,109 @@ impl DualRNSContext {
         self.anchor.primes.len().min(K_RECONSTRUCTION_MAX_ANCHORS)
     }
 
+    /// Exact comparison of the first-3-anchor product against the
+    /// K-Elimination winding bound `q_max * n`, with both limb vectors for
+    /// diagnostics. Shared by the construction-time assertion in
+    /// [`Self::for_fhe`] and the fallible [`Self::validate_fhe_basis`], so the
+    /// two cannot drift apart.
+    fn anchor3_capacity_order(
+        anchor_primes: &[u64],
+        q_max: u64,
+        n: usize,
+    ) -> (core::cmp::Ordering, Vec<u64>, Vec<u64>) {
+        // Rust targets have at most 64-bit usize; retain this as a
+        // compile-time requirement rather than a fallible setup cast.
+        const { assert!(usize::BITS <= u64::BITS) };
+        let k_max_bound = product_limbs_u64(&[q_max, n as u64]);
+        let anchor3_product = product_limbs_u64(&anchor_primes[..anchor_primes.len().min(3)]);
+        let capacity_order = anchor3_product
+            .len()
+            .cmp(&k_max_bound.len())
+            .then_with(|| anchor3_product.iter().rev().cmp(k_max_bound.iter().rev()));
+        (capacity_order, anchor3_product, k_max_bound)
+    }
+
+    /// Fallible mirror of every construction-time assertion that
+    /// [`Self::for_fhe`], [`Self::new`], [`RNSContext::new`] and the NTT /
+    /// Montgomery constructors beneath them apply to a caller-supplied main
+    /// basis and ring degree (issue #85 item 4).
+    ///
+    /// A fallible constructor calls this once, first; the infallible
+    /// constructors it then runs keep their assertions as internal
+    /// invariants that this function has already established:
+    ///
+    /// | assertion (infallible path)                                   | refused here as |
+    /// |----------------------------------------------------------------|-----------------|
+    /// | `RNSContext::new`: `n.is_power_of_two()`; FFT engine `n >= 2`  | ring degree     |
+    /// | `Self::new`: `(anchor - 1) % 2n == 0` (and `2n != 0`)          | ring degree unsupported by the canonical anchors |
+    /// | `MontgomeryContext::new`: `q > 1`, odd, `q < 2^63`             | main modulus not an NTT prime |
+    /// | `NTTEngine::new`: prime `q`, `2n` divides `q - 1`              | main modulus not an NTT prime |
+    /// | `RNSContext::new`: primes pairwise distinct                    | repeated main prime |
+    /// | `Self::new`: main and anchor primes disjoint                   | main prime collides with an anchor |
+    /// | `Self::for_fhe`: first-3-anchor product exceeds `q_max * n`    | anchor capacity |
+    ///
+    /// An empty `main_primes` passes: the lane count is the caller's rule
+    /// (`RNSFHEContext::try_new` requires at least two and says so itself).
+    /// The work is a few integer operations and one deterministic
+    /// Miller-Rabin test per main prime; no engine or table is built.
+    pub(crate) fn validate_fhe_basis(main_primes: &[u64], n: usize) -> Nine65Result<()> {
+        let invalid = |message: String| Nine65Error::ConfigError { message };
+
+        if !n.is_power_of_two() || n < 2 {
+            return Err(invalid(format!(
+                "ring degree N must be a power of two and at least 2, got {n}"
+            )));
+        }
+        let two_n = n
+            .checked_mul(2)
+            .and_then(|value| u64::try_from(value).ok())
+            .ok_or_else(|| invalid(format!("2N does not fit in u64 for N={n}")))?;
+
+        let anchor_primes = Self::canonical_anchor_primes_for_n(n);
+        for &anchor in &anchor_primes {
+            if (anchor - 1) % two_n != 0 {
+                return Err(invalid(format!(
+                    "ring degree N={n} is not supported: canonical anchor prime {anchor} \
+                     is not NTT-compatible with 2N={two_n}"
+                )));
+            }
+        }
+
+        for (index, &prime) in main_primes.iter().enumerate() {
+            if prime >= (1u64 << 63) || !crate::params::is_prime(prime) {
+                return Err(invalid(format!(
+                    "main modulus {prime} must be a prime below 2^63"
+                )));
+            }
+            if (prime - 1) % two_n != 0 {
+                return Err(invalid(format!(
+                    "main prime {prime} is not NTT-compatible with N={n}: \
+                     2N={two_n} does not divide {}",
+                    prime - 1
+                )));
+            }
+            if main_primes[..index].contains(&prime) {
+                return Err(invalid(format!("main prime {prime} is repeated")));
+            }
+            if anchor_primes.contains(&prime) {
+                return Err(invalid(format!(
+                    "main prime {prime} collides with a canonical anchor prime for N={n}"
+                )));
+            }
+        }
+
+        if let Some(&q_max) = main_primes.iter().max() {
+            let (capacity_order, _, _) = Self::anchor3_capacity_order(&anchor_primes, q_max, n);
+            if capacity_order != core::cmp::Ordering::Greater {
+                return Err(invalid(format!(
+                    "anchor capacity insufficient for N={n}, max main prime {q_max}: the \
+                     first-3-anchor product must exceed q_max * N"
+                )));
+            }
+        }
+        Ok(())
+    }
+
     /// Create optimized dual-RNS for FHE with full ct×ct capacity
     ///
     /// Uses NTT-compatible anchor primes selected by ring dimension
@@ -2163,15 +2292,8 @@ impl DualRNSContext {
         // Product of first 3 canonical anchors ≈ 1.14×10^28, k_max ≈ 10^21 for
         // secure_128. We verify at startup so misconfigured anchor sets fail loudly.
         if let Some(&q_max) = main_primes.iter().max() {
-            // Rust targets have at most 64-bit usize; retain this as a
-            // compile-time requirement rather than a fallible setup cast.
-            const { assert!(usize::BITS <= u64::BITS) };
-            let k_max_bound = product_limbs_u64(&[q_max, n as u64]);
-            let anchor3_product = product_limbs_u64(&anchor_primes[..3]);
-            let capacity_order = anchor3_product
-                .len()
-                .cmp(&k_max_bound.len())
-                .then_with(|| anchor3_product.iter().rev().cmp(k_max_bound.iter().rev()));
+            let (capacity_order, anchor3_product, k_max_bound) =
+                Self::anchor3_capacity_order(&anchor_primes, q_max, n);
             assert!(
                 capacity_order == core::cmp::Ordering::Greater,
                 "Anchor capacity insufficient for config n={}, max_prime={}: \
@@ -4619,6 +4741,78 @@ mod tests {
         let residues: Vec<u64> = primes[..level].iter().map(|&p| 42 % p).collect();
         let result = rns.try_to_int_level(&residues, level);
         assert!(result.is_some(), "4 primes (120 bits) should fit in u128");
+    }
+
+    /// Issue #85 item 4: a caller-supplied `level` beyond the context's prime
+    /// count used to hit `assert!` inside the fallible API.
+    #[test]
+    fn try_to_int_level_refuses_out_of_range_level_without_panicking() {
+        let primes = vec![998244353u64, 985661441, 754974721];
+        let rns = RNSContext::new(primes.clone(), 4096);
+        let too_many = primes.len() + 1;
+        let residues = vec![0u64; too_many];
+        assert_eq!(rns.try_to_int_level(&residues, too_many), None);
+        assert_eq!(rns.try_to_int_level(&[], usize::MAX), None);
+    }
+
+    /// Issue #85 item 4: a slice whose length differs from `level` used to hit
+    /// `assert_eq!` inside the fallible API.
+    #[test]
+    fn try_to_int_level_refuses_wrong_length_slice_without_panicking() {
+        let primes = vec![998244353u64, 985661441, 754974721];
+        let rns = RNSContext::new(primes.clone(), 4096);
+        for level in 0..=primes.len() {
+            let short = vec![1u64; level.saturating_sub(1)];
+            let long = vec![1u64; level + 1];
+            if level > 0 {
+                assert_eq!(rns.try_to_int_level(&short, level), None, "short, {level}");
+            }
+            assert_eq!(rns.try_to_int_level(&long, level), None, "long, {level}");
+        }
+    }
+
+    /// A level product in `(2^127, 2^128)` fits `u128`, but the `u128`
+    /// accumulator `result + contribution < 2 * Q` can wrap there. The
+    /// fallible API refuses it at the full level and at a partial level.
+    #[test]
+    fn try_to_int_level_refuses_level_product_above_two_pow_127() {
+        // Three primes congruent to 1 mod 4 (negacyclic NTT at n = 2), each
+        // about 2^42.5; their product has 128 bits.
+        let wide = [6219777024001u64, 6219777024049, 6219777024077];
+        let product = wide.iter().fold(1u128, |acc, &p| acc * p as u128);
+        assert!(product > (1u128 << 127));
+
+        let full = RNSContext::new(wide.to_vec(), 2);
+        assert_eq!(full.product, product);
+        let top: Vec<u64> = wide.iter().map(|&p| p - 1).collect();
+        assert_eq!(full.try_to_int_level(&top, wide.len()), None);
+
+        let mut chain = wide.to_vec();
+        chain.push(998244353);
+        let partial = RNSContext::new(chain, 2);
+        assert_eq!(partial.try_to_int_level(&top, wide.len()), None);
+        // Two of the three lanes stay below 2^127 and still reconstruct.
+        let two = (wide[0] as u128) * (wide[1] as u128) - 1;
+        assert_eq!(partial.try_to_int_level(&top[..2], 2), Some(two));
+    }
+
+    /// The infallible sibling keeps the explicit panic contract.
+    #[test]
+    #[should_panic(expected = "Level cannot exceed number of primes")]
+    fn to_int_level_keeps_explicit_panic_on_out_of_range_level() {
+        let primes = vec![998244353u64, 985661441, 754974721];
+        let rns = RNSContext::new(primes.clone(), 4096);
+        let too_many = primes.len() + 1;
+        let residues = vec![0u64; too_many];
+        let _ = rns.to_int_level(&residues, too_many);
+    }
+
+    #[test]
+    #[should_panic(expected = "RNS representation must have exactly `level` elements")]
+    fn to_int_level_keeps_explicit_panic_on_wrong_length_slice() {
+        let primes = vec![998244353u64, 985661441, 754974721];
+        let rns = RNSContext::new(primes, 4096);
+        let _ = rns.to_int_level(&[1, 2, 3], 2);
     }
 
     // =====================================================================

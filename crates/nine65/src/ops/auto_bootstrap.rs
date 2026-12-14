@@ -294,11 +294,34 @@ impl<'a> AutoBootstrapEvaluator<'a> {
     /// can still consume a ciphertext's own tracked budget. Refreshes
     /// whichever operand(s) need it *before* adding (see
     /// [`Self::preflight_refresh`]).
+    ///
+    /// Both operands are admitted against the work context first (shape
+    /// only, see `RNSFHEContext::check_dual_ciphertext_shape`): the wrapped
+    /// ciphertext is a public, deserializable field, so a malformed one is a
+    /// typed error here instead of an out-of-bounds index inside the
+    /// infallible `add_dual` (issue #85 item 4). When the two levels differ,
+    /// `add_dual` modulus-switches the higher one down through a U256
+    /// reconstruction, so that level's product must fit 256 bits.
     pub fn try_add_auto(
         &mut self,
         ct1: &TrackedCiphertext,
         ct2: &TrackedCiphertext,
     ) -> Nine65Result<TrackedCiphertext> {
+        self.work_ctx.check_dual_ciphertext_shape(&ct1.ct)?;
+        self.work_ctx.check_dual_ciphertext_shape(&ct2.ct)?;
+        if ct1.ct.level != ct2.ct.level {
+            let higher = ct1.ct.level.max(ct2.ct.level);
+            if crate::arithmetic::rns::U256::checked_product_u64s(
+                &self.work_ctx.config.primes[..higher],
+            )
+            .is_none()
+            {
+                return Err(Nine65Error::Overflow {
+                    operation: "level alignment: the higher operand level exceeds U256",
+                });
+            }
+        }
+
         let operation_cost = NoiseBudget::add_cost();
 
         let (op1, op2) = self.preflight_refresh(ct1, ct2, operation_cost)?;
@@ -704,6 +727,67 @@ mod tests {
     #[test]
     fn auto_refresh_boundary_is_exact_then_typed_refusal_secure_256() {
         assert_auto_refresh_boundary(SecureConfig::secure_256(), 11, 8);
+    }
+
+    /// Issue #85 item 4: the wrapped ciphertext is a public, deserializable
+    /// field. A malformed one used to reach out-of-bounds indexing (or a
+    /// silent misaligned add) inside the infallible `add_dual`; it is now a
+    /// typed refusal before any refresh or ledger change.
+    #[test]
+    fn try_add_auto_refuses_malformed_operands_without_side_effects() {
+        let h = harness(SecureConfig::secure_128_deep(), 0x8504_0005);
+        let mut rng = ShadowHarvester::with_seed(0x8504_0006);
+        let mut evaluator = new_evaluator(&h);
+        let good = fresh_tracked(&h, 3, &mut rng);
+        let other = fresh_tracked(&h, 4, &mut rng);
+        let budget_before = good.remaining_budget_mb();
+
+        let mut one_lane = good.clone();
+        one_lane.ct.c0.main.truncate(1);
+        one_lane.ct.c1.main.truncate(1);
+        one_lane.ct.level = 1;
+
+        let mut stale_level = good.clone();
+        stale_level.ct.level -= 1;
+
+        let mut short_limb = good.clone();
+        short_limb.ct.c1.main[0].truncate(8);
+
+        let mut missing_anchor = good.clone();
+        missing_anchor.ct.c0.anchor.pop();
+        missing_anchor.ct.c1.anchor.pop();
+
+        let mut extra_lane = good.clone();
+        let n = h.config.n;
+        extra_lane.ct.c0.main.push(vec![0; n]);
+        extra_lane.ct.c1.main.push(vec![0; n]);
+        extra_lane.ct.level += 1;
+
+        for (label, bad) in [
+            ("one lane", &one_lane),
+            ("stale level", &stale_level),
+            ("short limb", &short_limb),
+            ("missing anchor", &missing_anchor),
+            ("extra lane", &extra_lane),
+        ] {
+            assert!(
+                evaluator.try_add_auto(bad, &other).is_err(),
+                "{label} (lhs)"
+            );
+            assert!(
+                evaluator.try_add_auto(&other, bad).is_err(),
+                "{label} (rhs)"
+            );
+        }
+        assert_eq!(evaluator.total_adds, 0);
+        assert_eq!(evaluator.bootstrap_count, 0);
+        assert_eq!(good.remaining_budget_mb(), budget_before);
+
+        let sum = evaluator
+            .try_add_auto(&good, &other)
+            .expect("well-formed add");
+        assert_eq!(decrypt(&h, &sum), 7);
+        assert_eq!(evaluator.total_adds, 1);
     }
 
     #[test]

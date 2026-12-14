@@ -1,0 +1,1522 @@
+{
+ "issue": 85,
+ "item": 4,
+ "audited_commit": "dc76788b8dbf2f4df2ada354c1348da748efc17e",
+ "enumeration_command": "git grep -n -E 'pub(\\(crate\\))? fn try_' -- crates/nine65/src crates/fhe-service/src",
+ "counts": {
+  "enumerated": 83,
+  "clean": 49,
+  "panics_on_invalid_input": 30,
+  "panics_only_on_internal_invariant": 3,
+  "test_only": 1,
+  "changed": 32
+ },
+ "functions": [
+  {
+   "function": "try_new",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 297,
+   "line_in_this_tree": 297,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 304,
+    "source_line": "validate_alpha_family(alpha_primes)?;"
+   },
+   "why": "Empty, unit and non-coprime families are typed errors from the three validators; products use `checked_mul`; the inverse is an `Option` from extended Euclid.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_from_config",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 362,
+   "line_in_this_tree": 362,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 363,
+    "source_line": "let mut ke = Self::try_new(&config.alpha_primes(), &config.beta_moduli())?;"
+   },
+   "why": "The argument is a closed enum; delegates to `try_new`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_for_degree",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 372,
+   "line_in_this_tree": 372,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 373,
+    "source_line": "Self::try_from_config(KElimConfig::for_degree(n))"
+   },
+   "why": "`for_degree` is a total match on `n`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_for_fhe",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 380,
+   "line_in_this_tree": 380,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 381,
+    "source_line": "Self::try_from_config(KElimConfig::Standard)"
+   },
+   "why": "The argument is ignored.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_capacity",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 401,
+   "line_in_this_tree": 401,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 402,
+    "source_line": "self.alpha_cap.checked_mul(self.beta_cap)"
+   },
+   "why": "Checked multiply; `None` on overflow.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_capacity_u256",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 407,
+   "line_in_this_tree": 407,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 408,
+    "source_line": "let limbs = multiply_u128(self.alpha_cap, self.beta_cap);"
+   },
+   "why": "Limb multiply of two `u128` values cannot overflow 256 bits; always `Some`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_new",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 666,
+   "line_in_this_tree": 666,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 669,
+    "source_line": "let anchor = alpha_cap.checked_add(1).ok_or(Nine65Error::Overflow {"
+   },
+   "why": "Family validated first; product and `M + 1` are checked.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_capacity",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+   "line_at_audited_commit": 708,
+   "line_in_this_tree": 708,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/k_elimination.rs",
+    "line_at_audited_commit": 709,
+    "source_line": "self.alpha_cap.checked_mul(self.anchor)"
+   },
+   "why": "Checked multiply.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_new",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/ntt.rs",
+   "line_at_audited_commit": 95,
+   "line_in_this_tree": 95,
+   "verdict": "panics-only-on-internal-invariant",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/ntt.rs",
+    "line_at_audited_commit": 96,
+    "source_line": "if q <= 2 || q % 2 == 0 || q >= (1u64 << 63) {"
+   },
+   "why": "The only panic sites reached are the three `assert!`s of `MontgomeryContext::new` (`q > 1`, odd, `q < 2^63`, montgomery.rs:18-20); this first check establishes all three before the call. Inverses use extended Euclid (no panic on a composite `q`).",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_new",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/ntt_fft.rs",
+   "line_at_audited_commit": 53,
+   "line_in_this_tree": 53,
+   "verdict": "panics-on-invalid-input (overflow-check builds; `n = 1`)",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/ntt_fft.rs",
+    "line_at_audited_commit": 167,
+    "source_line": "value.reverse_bits() >> (usize::BITS as usize - bits)"
+   },
+   "why": "`n = 1` is a power of two, so it passed validation with `log_n = 0`; the table setup then shifts by the full word width. Observed: \"attempt to shift right with overflow\" in a dev build, `Ok` in release (the shift amount wraps to 0). The Montgomery `assert!`s are internal invariants (prime `q` with `2N | q - 1` is odd and above 1; `q < 2^63` is checked first).",
+   "action": "Refuse `n < 2` with `NTTConfigError` in the validation prefix.",
+   "tests": [
+    "arithmetic::ntt_fft::tests::try_new_refuses_degenerate_degrees_without_panicking",
+    "arithmetic::ntt_fft::tests::try_new_refuses_malformed_moduli_without_panicking"
+   ]
+  },
+  {
+   "function": "try_to_int_level",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/rns.rs",
+   "line_at_audited_commit": 997,
+   "line_in_this_tree": 1023,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/rns.rs",
+    "line_at_audited_commit": 1000,
+    "source_line": "\"Level cannot exceed number of primes\""
+   },
+   "why": "`assert!` on the caller's `level` and `assert_eq!` on the caller's slice length, inside the fallible API (both observed on main). Also: for a level product in `(2^127, 2^128)` the `u128` accumulator `result + contribution` can wrap; observed on main for residues `[6219777020353, 1344, 0]`: `Some(140949571436204570588724095940104048240)` where the CRT value is `240615969178532831399820438972103679923`.",
+   "action": "Both conditions return `None`; a level product above `2^127` returns `None`. `to_int_level` keeps both assertions as the explicit-panic wrapper.",
+   "tests": [
+    "arithmetic::rns::tests::try_to_int_level_refuses_out_of_range_level_without_panicking",
+    "arithmetic::rns::tests::try_to_int_level_refuses_wrong_length_slice_without_panicking",
+    "arithmetic::rns::tests::try_to_int_level_refuses_level_product_above_two_pow_127",
+    "arithmetic::rns::tests::to_int_level_keeps_explicit_panic_on_out_of_range_level",
+    "arithmetic::rns::tests::to_int_level_keeps_explicit_panic_on_wrong_length_slice"
+   ]
+  },
+  {
+   "function": "try_new",
+   "visibility": "pub(crate)",
+   "file": "crates/nine65/src/arithmetic/rns.rs",
+   "line_at_audited_commit": 1474,
+   "line_in_this_tree": 1500,
+   "verdict": "panics-only-on-internal-invariant",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/rns.rs",
+    "line_at_audited_commit": 1485,
+    "source_line": "let ctx = super::persistent_montgomery::PersistentMontgomery::new(p);"
+   },
+   "why": "`pub(crate)`. `PersistentMontgomery::new` asserts `p > 1`, odd, `p < 2^63`. Both production callers (`to_u256_level`, `k_crt_plan`) pass a prefix of an `RNSContext`'s primes, each of which already passed the identical assertions in `MontgomeryContext::new` when that context was built. Empty and over-wide bases return `None`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_exp_integer_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/transcendental_backend.rs",
+   "line_at_audited_commit": 87,
+   "line_in_this_tree": 110,
+   "verdict": "panics-on-invalid-input (overflow-check builds); wrapped value in release",
+   "evidence": {
+    "file": "crates/exact_transcendentals/src/cordic.rs",
+    "line_at_audited_commit": 529,
+    "source_line": "cosh_val + sinh_val"
+   },
+   "why": "For `|x|` above `33 ln 2` (just under 23) the Q30 engine's result does not fit `i64`. Observed on main: `exp(23)` returns a negative number in release and panics \"attempt to add with overflow\" in a dev build.",
+   "action": "Refuse `|x * 2^30 / scale| > 22 * 2^30` with `None` before calling the engine.",
+   "tests": [
+    "arithmetic::transcendental_backend::tests::try_exp_refuses_arguments_outside_the_engine_range",
+    "arithmetic::transcendental_backend::tests::try_transcendentals_refuse_non_positive_scale"
+   ]
+  },
+  {
+   "function": "try_sin_integer_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/transcendental_backend.rs",
+   "line_at_audited_commit": 99,
+   "line_in_this_tree": 122,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/exact_transcendentals/src/cordic.rs",
+    "line_at_audited_commit": 180,
+    "source_line": "let reduced = ((angle % TWO_PI) + TWO_PI) % TWO_PI;"
+   },
+   "why": "Range reduction is modular and stays inside `i64` for every argument (probed at `i64::MIN`, `i64::MAX`); `scale <= 0` is `None`.",
+   "action": "none",
+   "tests": [
+    "arithmetic::transcendental_backend::tests::try_transcendentals_refuse_non_positive_scale"
+   ]
+  },
+  {
+   "function": "try_cos_integer_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/transcendental_backend.rs",
+   "line_at_audited_commit": 111,
+   "line_in_this_tree": 134,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/exact_transcendentals/src/cordic.rs",
+    "line_at_audited_commit": 180,
+    "source_line": "let reduced = ((angle % TWO_PI) + TWO_PI) % TWO_PI;"
+   },
+   "why": "Same engine entry as sine.",
+   "action": "none",
+   "tests": [
+    "arithmetic::transcendental_backend::tests::try_transcendentals_refuse_non_positive_scale"
+   ]
+  },
+  {
+   "function": "try_ln_integer_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/transcendental_backend.rs",
+   "line_at_audited_commit": 123,
+   "line_in_this_tree": 146,
+   "verdict": "panics-on-invalid-input (overflow-check builds); wrapped value in release",
+   "evidence": {
+    "file": "crates/exact_transcendentals/src/cordic.rs",
+    "line_at_audited_commit": 548,
+    "source_line": "let x_plus_1 = x + SCALE;"
+   },
+   "why": "For the top `2^30` arguments of the Q30 range `x + 2^30` leaves `i64`. Observed on main: a wrong value in release, \"attempt to add with overflow\" in a dev build.",
+   "action": "`checked_add` before calling the engine; `None` when it fails.",
+   "tests": [
+    "arithmetic::transcendental_backend::tests::try_ln_refuses_the_unrepresentable_top_of_the_range"
+   ]
+  },
+  {
+   "function": "try_delta_u128",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/unified_rescale.rs",
+   "line_at_audited_commit": 930,
+   "line_in_this_tree": 930,
+   "verdict": "panics-only-on-internal-invariant",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/unified_rescale.rs",
+    "line_at_audited_commit": 933,
+    "source_line": "d = d.checked_mul(self.lanes[i] as u128)?;"
+   },
+   "why": "Indexes `lanes` by the private `delta_lanes`; the only constructor rejects every index `>= lanes.len()` with a typed error, and neither field is public.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_q_u128",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/unified_rescale.rs",
+   "line_at_audited_commit": 939,
+   "line_in_this_tree": 939,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/unified_rescale.rs",
+    "line_at_audited_commit": 942,
+    "source_line": "q = q.checked_mul(l as u128)?;"
+   },
+   "why": "Checked fold.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_after_rescale",
+   "visibility": "pub",
+   "file": "crates/nine65/src/arithmetic/valuation.rs",
+   "line_at_audited_commit": 554,
+   "line_in_this_tree": 554,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/valuation.rs",
+    "line_at_audited_commit": 555,
+    "source_line": "self.modulus_tracker = self.modulus_tracker.checked_div(d)?;"
+   },
+   "why": "`d = 0` is `Divisibility::No`, hence `Err`; the unfactored part is a private enum whose `Value(n)` always has `n > 1`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_require_secure_rng",
+   "visibility": "pub(crate)",
+   "file": "crates/nine65/src/entropy/rng_trait.rs",
+   "line_at_audited_commit": 152,
+   "line_in_this_tree": 152,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/rng_trait.rs",
+    "line_at_audited_commit": 156,
+    "source_line": "if !rng.is_secure() {"
+   },
+   "why": "Policy predicate; typed `ConfigError`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_require_secure_rng",
+   "visibility": "pub(crate)",
+   "file": "crates/nine65/src/entropy/rng_trait.rs",
+   "line_at_audited_commit": 173,
+   "line_in_this_tree": 173,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/rng_trait.rs",
+    "line_at_audited_commit": 177,
+    "source_line": "// In test/debug mode, allow any RNG"
+   },
+   "why": "Returns `Ok(())`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_fill_bytes",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 63,
+   "line_in_this_tree": 63,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 64,
+    "source_line": "try_secure_bytes(buf)"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_random_bytes",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 76,
+   "line_in_this_tree": 76,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 77,
+    "source_line": "let mut buf = vec![0u8; len];"
+   },
+   "why": "Allocation of `len` bytes, then the fallible fill. (Allocation-size exhaustion is out of scope, see Limits.)",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_random_u64",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 91,
+   "line_in_this_tree": 91,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 92,
+    "source_line": "try_secure_u64()"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_random_u128",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 104,
+   "line_in_this_tree": 104,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 105,
+    "source_line": "try_secure_u128()"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_random_u64_bounded",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 119,
+   "line_in_this_tree": 119,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 120,
+    "source_line": "try_secure_u64_bounded(bound)"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_random_ternary",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 132,
+   "line_in_this_tree": 132,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 133,
+    "source_line": "try_secure_ternary()"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_random_cbd",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 145,
+   "line_in_this_tree": 145,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 146,
+    "source_line": "try_secure_cbd(eta)"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_ternary_polynomial",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 158,
+   "line_in_this_tree": 158,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 159,
+    "source_line": "try_secure_ternary_vector(n)"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_cbd_polynomial",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 171,
+   "line_in_this_tree": 171,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 172,
+    "source_line": "try_secure_cbd_vector(n, eta)"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_uniform_polynomial",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 184,
+   "line_in_this_tree": 184,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 189,
+    "source_line": "try_secure_uniform_vector(n, bound)"
+   },
+   "why": "Delegates to the OS CSPRNG wrapper; no index, assertion or arithmetic on the caller's arguments.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_bytes",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 205,
+   "line_in_this_tree": 205,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 206,
+    "source_line": "getrandom(buf)"
+   },
+   "why": "Returns the `getrandom` error.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_u64",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 217,
+   "line_in_this_tree": 217,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 219,
+    "source_line": "try_secure_bytes(&mut buf)?;"
+   },
+   "why": "Fixed 8-byte buffer.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_u128",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 231,
+   "line_in_this_tree": 231,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 233,
+    "source_line": "try_secure_bytes(&mut buf)?;"
+   },
+   "why": "Fixed 16-byte buffer.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_u64_bounded",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 247,
+   "line_in_this_tree": 247,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 248,
+    "source_line": "if bound == 0 {"
+   },
+   "why": "`bound` of 0 or 1 returns `Ok(0)` before `u64::MAX % bound`, so no division by zero.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_ternary",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 278,
+   "line_in_this_tree": 278,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 281,
+    "source_line": "let r = try_secure_u64()? % 4; // 0, 1, 2, 3"
+   },
+   "why": "No caller argument.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_cbd",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 300,
+   "line_in_this_tree": 300,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 309,
+    "source_line": "sum += a - b;"
+   },
+   "why": "`|sum| <= eta`; an `i64` overflow needs `eta > 2^63` iterations.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_cbd_vector",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 321,
+   "line_in_this_tree": 321,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 324,
+    "source_line": "out.push(try_secure_cbd(eta)?);"
+   },
+   "why": "Propagates the entropy error.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_uniform_vector",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 336,
+   "line_in_this_tree": 336,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 339,
+    "source_line": "out.push(try_secure_u64_bounded(bound)?);"
+   },
+   "why": "Propagates the entropy error.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_secure_ternary_vector",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/secure.rs",
+   "line_at_audited_commit": 390,
+   "line_in_this_tree": 390,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/secure.rs",
+    "line_at_audited_commit": 393,
+    "source_line": "out.push(try_secure_ternary()?);"
+   },
+   "why": "Propagates the entropy error.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_from_os_seed",
+   "visibility": "pub",
+   "file": "crates/nine65/src/entropy/shadow.rs",
+   "line_at_audited_commit": 74,
+   "line_in_this_tree": 74,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/entropy/shadow.rs",
+    "line_at_audited_commit": 75,
+    "source_line": "let seed = super::secure::try_secure_u64()?;"
+   },
+   "why": "No caller argument.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_generate_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/keys/mod.rs",
+   "line_at_audited_commit": 86,
+   "line_in_this_tree": 159,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ring/polynomial.rs",
+    "line_at_audited_commit": 71,
+    "source_line": "let reduced: Vec<u64> = coeffs.iter().map(|&c| c % q).collect();"
+   },
+   "why": "`FHEConfig` has public fields; `q = 0` reaches `% q` in `RingPolynomial::from_coeffs`. Observed on main: \"attempt to calculate the remainder with a divisor of zero\".",
+   "action": "`ConfigError` for `n = 0` or `q < 2` before sampling (`check_keygen_config`).",
+   "tests": [
+    "ops::try_api_boundary_tests::key_generation_try_entry_points_refuse_degenerate_and_mismatched_inputs"
+   ]
+  },
+  {
+   "function": "try_generate_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/keys/mod.rs",
+   "line_at_audited_commit": 171,
+   "line_in_this_tree": 248,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/keys/mod.rs",
+    "line_at_audited_commit": 209,
+    "source_line": "let as_prod = a.mul_ct(&sk.s, ntt);"
+   },
+   "why": "The secret key, the configuration and the engine are independent arguments; a key shorter than the engine degree slices out of bounds in the transform (observed on main), and `q = 0` divides by zero.",
+   "action": "Typed errors before sampling when the configuration, engine and key disagree (`check_keygen_engine`, `check_keygen_secret`).",
+   "tests": [
+    "ops::try_api_boundary_tests::key_generation_try_entry_points_refuse_degenerate_and_mismatched_inputs"
+   ]
+  },
+  {
+   "function": "try_generate_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/keys/mod.rs",
+   "line_at_audited_commit": 309,
+   "line_in_this_tree": 391,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/keys/mod.rs",
+    "line_at_audited_commit": 319,
+    "source_line": "let s_squared = sk.s.mul_ct(&sk.s, ntt);"
+   },
+   "why": "Same operands and the same transform as the public-key generator.",
+   "action": "Same two checks before sampling.",
+   "tests": [
+    "ops::try_api_boundary_tests::key_generation_try_entry_points_refuse_degenerate_and_mismatched_inputs"
+   ]
+  },
+  {
+   "function": "try_generate_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/keys/mod.rs",
+   "line_at_audited_commit": 648,
+   "line_in_this_tree": 736,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/keys/mod.rs",
+    "line_at_audited_commit": 649,
+    "source_line": "let secret_key = SecretKey::try_generate_secure(config)?;"
+   },
+   "why": "Composition of the three generators above. Observed on main: `q = 0` divides by zero, and a configuration of half the engine's degree slices out of bounds.",
+   "action": "`check_keygen_engine` first, so a mismatch is refused before any key material is sampled.",
+   "tests": [
+    "ops::try_api_boundary_tests::key_generation_try_entry_points_refuse_degenerate_and_mismatched_inputs"
+   ]
+  },
+  {
+   "function": "try_add_auto",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/auto_bootstrap.rs",
+   "line_at_audited_commit": 297,
+   "line_in_this_tree": 305,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/auto_bootstrap.rs",
+    "line_at_audited_commit": 317,
+    "source_line": "let result = self.work_ctx.add_dual(&op1.ct, &op2.ct);"
+   },
+   "why": "`TrackedCiphertext::ct` is a public, deserializable field. `add_dual` is infallible: with operands at different levels it modulus-switches through `mod_switch_down_dual`, which indexes `self.config.primes[len - 1]` and `limb[i]` for `i < n` and calls `to_u256_level` (an `expect` above 256 bits); with a failed switch it adds misaligned operands. Observed on main: an operand with one lane more than the context panics \"index out of bounds\"; a one-lane, stale-level, short-limb or anchor-short operand is added without error.",
+   "action": "Both operands are admitted with `check_dual_ciphertext_shape`, and a level difference requires the higher level's product to fit U256, before any refresh or ledger change.",
+   "tests": [
+    "ops::auto_bootstrap::tests::try_add_auto_refuses_malformed_operands_without_side_effects"
+   ]
+  },
+  {
+   "function": "try_encode",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 73,
+   "line_in_this_tree": 97,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 82,
+    "source_line": "coeffs[0] = encode_bfv_coefficient(m, self.q, self.t);"
+   },
+   "why": "Every encoder field is public. `n = 0` indexes an empty vector; `q = 0` reaches `% q`. Observed on main: \"index out of bounds\" and \"remainder with a divisor of zero\".",
+   "action": "`ConfigError` for `n = 0` or `q < 2` (`check_parameters`).",
+   "tests": [
+    "ops::try_api_boundary_tests::encoder_try_encode_refuses_zero_modulus_and_zero_degree"
+   ]
+  },
+  {
+   "function": "try_encode_vector",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 128,
+   "line_in_this_tree": 154,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 144,
+    "source_line": "coeffs[i] = encode_bfv_coefficient(m, self.q, self.t);"
+   },
+   "why": "`q = 0` reaches `% q` (observed on main).",
+   "action": "Same check.",
+   "tests": [
+    "ops::try_api_boundary_tests::encoder_try_encode_refuses_zero_modulus_and_zero_degree"
+   ]
+  },
+  {
+   "function": "try_encrypt",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 340,
+   "line_in_this_tree": 418,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 342,
+    "source_line": "self.try_encrypt_poly(&plaintext, harvester)"
+   },
+   "why": "Delegates to `try_encrypt_poly`.",
+   "action": "Fixed in `try_encrypt_poly`.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key"
+   ]
+  },
+  {
+   "function": "try_encrypt_seeded",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 358,
+   "line_in_this_tree": 436,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 360,
+    "source_line": "self.try_encrypt(m, &mut harvester)"
+   },
+   "why": "Delegates to `try_encrypt`.",
+   "action": "Fixed in `try_encrypt_poly`.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key"
+   ]
+  },
+  {
+   "function": "try_encrypt_poly",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 382,
+   "line_in_this_tree": 461,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 399,
+    "source_line": "let pk0_u = self.pk.pk0.mul(&u, self.ntt);"
+   },
+   "why": "`pk`, `encoder` and `ntt` are independent public references and the plaintext is an argument. A public-key polynomial shorter than the engine degree slices out of bounds in the transform (observed on main through `try_encrypt`); a short plaintext or an engine of another degree yields a malformed ciphertext without error (observed).",
+   "action": "`check_shape`: degree and modulus agreement of encoder, engine, both key polynomials and the plaintext, before sampling.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key",
+    "ops::try_api_boundary_tests::encryptor_try_encrypt_poly_refuses_mismatched_plaintext_engine_and_encoder"
+   ]
+  },
+  {
+   "function": "try_encrypt_with_rng",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 447,
+   "line_in_this_tree": 527,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 449,
+    "source_line": "self.try_encrypt_poly_with_rng(&plaintext, rng)"
+   },
+   "why": "Delegates to `try_encrypt_poly_with_rng`.",
+   "action": "Fixed in `try_encrypt_poly_with_rng`.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key"
+   ]
+  },
+  {
+   "function": "try_encrypt_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 474,
+   "line_in_this_tree": 554,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 476,
+    "source_line": "self.try_encrypt_poly_secure(&plaintext)"
+   },
+   "why": "Delegates to `try_encrypt_poly_secure`.",
+   "action": "Fixed in `try_encrypt_poly_secure`.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key",
+    "ops::try_api_boundary_tests::encryptor_try_encrypt_poly_refuses_mismatched_plaintext_engine_and_encoder"
+   ]
+  },
+  {
+   "function": "try_encrypt_poly_with_rng",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 502,
+   "line_in_this_tree": 583,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 519,
+    "source_line": "let pk0_u = self.pk.pk0.mul(&u, self.ntt);"
+   },
+   "why": "Same operands and transform as `try_encrypt_poly`.",
+   "action": "`check_shape` before sampling.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key",
+    "ops::try_api_boundary_tests::encryptor_try_encrypt_poly_refuses_mismatched_plaintext_engine_and_encoder"
+   ]
+  },
+  {
+   "function": "try_encrypt_poly_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/encrypt.rs",
+   "line_at_audited_commit": 536,
+   "line_in_this_tree": 621,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/encrypt.rs",
+    "line_at_audited_commit": 573,
+    "source_line": "let pk0_u = self.pk.pk0.mul(&u, self.ntt);"
+   },
+   "why": "Same operands and transform as `try_encrypt_poly`.",
+   "action": "`check_shape` before sampling.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key",
+    "ops::try_api_boundary_tests::encryptor_try_encrypt_poly_refuses_mismatched_plaintext_engine_and_encoder"
+   ]
+  },
+  {
+   "function": "try_mul_no_relin_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 917,
+   "line_in_this_tree": 955,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 922,
+    "source_line": "self.try_mul_no_relin_exact_observed(a, b).map(|(t, _)| t)"
+   },
+   "why": "Delegates to the observed variant.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_mul_no_relin_centered_tensor_for_diagnostic",
+   "visibility": "pub(crate)",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 931,
+   "line_in_this_tree": 969,
+   "verdict": "test-only (not a production API)",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 931,
+    "source_line": "pub(crate) fn try_mul_no_relin_centered_tensor_for_diagnostic("
+   },
+   "why": "The item is `#[cfg(test)]` (the attribute is on the line above); it also begins with `check_ciphertext` on both operands.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_mul_no_relin_exact_observed",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 970,
+   "line_in_this_tree": 1008,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 975,
+    "source_line": "self.check_ciphertext(a)?;"
+   },
+   "why": "`check_ciphertext` refuses lane count, ring degree, limb length and non-canonical residues with typed errors before any transform; the kernels return typed errors.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_mul_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 1549,
+   "line_in_this_tree": 1587,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 1555,
+    "source_line": "self.check_gadget_key(key)?;"
+   },
+   "why": "Key shape, then ciphertext and tensor checks, all typed.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_mul_exact_prepared",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 1561,
+   "line_in_this_tree": 1599,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 1567,
+    "source_line": "self.check_prepared_gadget_key(key)?;"
+   },
+   "why": "Prepared-key plan binding, then the same checks.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_decrypt_exact",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 1660,
+   "line_in_this_tree": 1698,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 1667,
+    "source_line": "let inner_mont = ct.c0.add(&ctx.rns_poly_mul(&ct.c1, &sk.s), &ctx.rns);"
+   },
+   "why": "The ciphertext is checked but the secret key is not: a key limb shorter than `N` slices out of bounds in the lane transform (observed on main).",
+   "action": "`check_secret_key_shape` (lane count, ring degree, limb lengths; no residue is read) returns `CiphertextShape` naming the key field. Shape only: not the constant-time hardening or noise gate the WR-1 owner note on this function rules out.",
+   "tests": [
+    "ops::rns_fhe::exact_mul::tests::try_decrypt_exact_refuses_malformed_secret_key_shapes"
+   ]
+  },
+  {
+   "function": "try_exact_evaluator",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/exact_mul.rs",
+   "line_at_audited_commit": 1712,
+   "line_in_this_tree": 1751,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/exact_mul.rs",
+    "line_at_audited_commit": 1713,
+    "source_line": "ExactMulEvaluator::new(self)"
+   },
+   "why": "Plan construction returns typed `ExactMulError`s; no `assert!`/`expect` in it.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_mul_symmetric",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/gso_fhe.rs",
+   "line_at_audited_commit": 443,
+   "line_in_this_tree": 443,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/gso_fhe.rs",
+    "line_at_audited_commit": 452,
+    "source_line": "if !self.owns(ct1) || !self.owns(ct2) {"
+   },
+   "why": "Foreign and unbounded ciphertexts are refused first (the ciphertext fields are private); the multiply is `try_mul_dual_symmetric`, which validates. `% self.basins.len()` and `/ coefficient_bound` are internal invariants of the constructor (`t >= 1` basins, `isqrt(Q) >= 1`).",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_relinearize",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 185,
+   "line_in_this_tree": 275,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/homomorphic.rs",
+    "line_at_audited_commit": 225,
+    "source_line": "let digit: Vec<u64> = current.iter().map(|&c| c % base).collect();"
+   },
+   "why": "The evaluation key is a public, deserializable struct. `decomp_base = 0` divides by zero; `levels > rlk.len()` indexes `eval_key.rlk[i]` out of bounds; a short operand slices out of bounds in the transform (all three observed on main).",
+   "action": "`check_relinearize_inputs`: key present, `decomp_base` a power of two of at least 2, `rlk.len() == levels != 0`, every key polynomial and all three operands in this evaluator's ring.",
+   "tests": [
+    "ops::try_api_boundary_tests::evaluator_try_relinearize_refuses_malformed_keys_and_operands"
+   ]
+  },
+  {
+   "function": "try_add",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 355,
+   "line_in_this_tree": 465,
+   "verdict": "panics-on-invalid-input (debug-assertion builds); truncated result in release",
+   "evidence": {
+    "file": "crates/nine65/src/ring/polynomial.rs",
+    "line_at_audited_commit": 164,
+    "source_line": "\"RingPolynomial::add: degree mismatch ({} vs {})\","
+   },
+   "why": "A length mismatch trips `debug_assert_eq!` in `RingPolynomial::add`; in release the limbs are zipped and the result is silently truncated (observed on main: a ciphertext with `c0` of half length). The old `Result<_, NoiseExhausted>` could not report it.",
+   "action": "`check_ciphertext` on both operands before the ledger is debited; returns `Nine65Result`.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging",
+    "ops::try_api_boundary_tests::tracked_budget_exhaustion_is_noise_budget_exhausted"
+   ]
+  },
+  {
+   "function": "try_sub",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 366,
+   "line_in_this_tree": 474,
+   "verdict": "panics-on-invalid-input (debug-assertion builds); truncated result in release",
+   "evidence": {
+    "file": "crates/nine65/src/ring/polynomial.rs",
+    "line_at_audited_commit": 185,
+    "source_line": "\"RingPolynomial::sub: degree mismatch ({} vs {})\","
+   },
+   "why": "Same as `try_add`.",
+   "action": "Same as `try_add`.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging"
+   ]
+  },
+  {
+   "function": "try_negate",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 377,
+   "line_in_this_tree": 483,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/ntt_fft.rs",
+    "line_at_audited_commit": 513,
+    "source_line": "pub fn neg(&self, values: &[u64]) -> Vec<u64> {"
+   },
+   "why": "Negation maps each coefficient; it makes no length assumption and cannot panic. A wrong-ring operand passed through unreported.",
+   "action": "Hardened with the same `check_ciphertext` for a uniform contract; returns `Nine65Result`.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging"
+   ]
+  },
+  {
+   "function": "try_add_plain",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 384,
+   "line_in_this_tree": 494,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/homomorphic.rs",
+    "line_at_audited_commit": 87,
+    "source_line": ".unwrap_or_else(|e| panic!(\"add_plain: {}\", e));"
+   },
+   "why": "Called the infallible `BFVEvaluator::add_plain`, which panics for `m >= t` (observed on main: \"add_plain: message out of bounds\").",
+   "action": "Encodes with `try_encode` and returns `MessageOutOfBounds`; nothing is debited on refusal. `add_plain` keeps the explicit panic.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_try_add_plain_refuses_out_of_range_message_without_charging",
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging"
+   ]
+  },
+  {
+   "function": "try_mul_plain",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 397,
+   "line_in_this_tree": 513,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/ntt_fft.rs",
+    "line_at_audited_commit": 521,
+    "source_line": "pub fn scalar_mul(&self, values: &[u64], scalar: u64) -> Vec<u64> {"
+   },
+   "why": "Scalar multiply maps each coefficient; no length assumption, any scalar is valid.",
+   "action": "Hardened with `check_ciphertext`; returns `Nine65Result`.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging"
+   ]
+  },
+  {
+   "function": "try_mul_no_relin",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 404,
+   "line_in_this_tree": 521,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/arithmetic/ntt_fft.rs",
+    "line_at_audited_commit": 450,
+    "source_line": "let (low, high) = values[start..start + 2 * t].split_at_mut(t);"
+   },
+   "why": "Called the infallible tensor product; a polynomial shorter than the engine degree slices out of bounds in the transform (observed on main).",
+   "action": "`check_ciphertext` on both operands before the ledger is debited.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging"
+   ]
+  },
+  {
+   "function": "try_relinearize",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 415,
+   "line_in_this_tree": 538,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/homomorphic.rs",
+    "line_at_audited_commit": 181,
+    "source_line": ".expect(\"DESIGN ERROR: Evaluation key required for relinearization - use try_relinearize() or provide eval_key during construction\")"
+   },
+   "why": "Called the infallible `BFVEvaluator::relinearize`, which `expect`s an evaluation key (observed on main), then the unvalidated relinearization above.",
+   "action": "`check_relinearize_inputs` before the ledger is debited; `KeyRegimeMismatch` without a key.",
+   "tests": [
+    "ops::try_api_boundary_tests::tracked_operations_refuse_malformed_operands_without_charging"
+   ]
+  },
+  {
+   "function": "try_mul",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/homomorphic.rs",
+   "line_at_audited_commit": 429,
+   "line_in_this_tree": 553,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/homomorphic.rs",
+    "line_at_audited_commit": 430,
+    "source_line": "self.evaluator.mul(ct1, ct2)"
+   },
+   "why": "Retired: always returns `Err` without touching its operands.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_encrypt_batch_par_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/parallel.rs",
+   "line_at_audited_commit": 117,
+   "line_in_this_tree": 117,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/parallel.rs",
+    "line_at_audited_commit": 122,
+    "source_line": "encryptor.try_encrypt_secure(m)"
+   },
+   "why": "Rayon variant (feature `parallel`, off by default). Delegates to `try_encrypt_secure`.",
+   "action": "Fixed in `try_encrypt_poly_secure`. Not compiled in the default feature set, so not exercised by the test run below; it shares the delegate with the sequential variant.",
+   "tests": []
+  },
+  {
+   "function": "try_encrypt_batch_par_secure",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/parallel.rs",
+   "line_at_audited_commit": 174,
+   "line_in_this_tree": 174,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/parallel.rs",
+    "line_at_audited_commit": 178,
+    "source_line": ".map(|&m| encryptor.try_encrypt_secure(m))"
+   },
+   "why": "Sequential fallback (compiled by default). Delegates to `try_encrypt_secure` (observed on main).",
+   "action": "Fixed in `try_encrypt_poly_secure`.",
+   "tests": [
+    "ops::try_api_boundary_tests::encryptor_try_entry_points_refuse_a_short_public_key"
+   ]
+  },
+  {
+   "function": "try_new",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/rns_fhe.rs",
+   "line_at_audited_commit": 1136,
+   "line_in_this_tree": 1142,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/rns_fhe.rs",
+    "line_at_audited_commit": 1160,
+    "source_line": "let dual_rns = DualRNSContext::for_fhe(&config.primes, config.n);"
+   },
+   "why": "#115 made the security screen fallible, but the shape of the configuration still reached the infallible constructors: `(ap - 1) % two_n` with `n = 0` divides by zero; `RNSContext::new` asserts a power-of-two `n` and distinct primes; `MontgomeryContext::new` asserts odd, `> 1`, `< 2^63`; `NTTEngine::new` expects an NTT prime; `DualRNSContext::new` asserts main and anchor primes disjoint (a caller choosing the NTT prime 2013265921 hits it). All observed on main, where `n = 1` on the other hand constructs in release.",
+   "action": "`DualRNSContext::validate_fhe_basis` first: every one of those conditions is a `ConfigError` (so is `n = 1`, which the FFT engine now refuses). The infallible constructors keep their assertions as invariants this check establishes.",
+   "tests": [
+    "ops::try_api_boundary_tests::rns_fhe_try_new_refuses_malformed_ring_degree_and_main_basis"
+   ]
+  },
+  {
+   "function": "try_decrypt_auto",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/rns_fhe.rs",
+   "line_at_audited_commit": 1537,
+   "line_in_this_tree": 1559,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/rns_fhe.rs",
+    "line_at_audited_commit": 1538,
+    "source_line": "let (decoded, margin) = self.decrypt_auto_with_diagnostics(ct, keys)?;"
+   },
+   "why": "Delegates to the infallible `decrypt` / `decrypt_dual` on an unvalidated ciphertext and key: `assert!` on the level in `is_upper_half_main`, `assert_eq!` in `RNSContext::to_int`, out-of-bounds limbs in the transform. Observed on main: a one-lane dual ciphertext and a single-route ciphertext with a dropped lane both panic.",
+   "action": "Shape-only admission of the ciphertext and key for the matching regime (`check_dual_decrypt_shape`, `check_single_decrypt_shape`, which also bounds the `u128` decode range).",
+   "tests": [
+    "ops::try_api_boundary_tests::rns_fhe_try_decrypt_dual_refuses_malformed_ciphertexts_and_keys",
+    "ops::try_api_boundary_tests::rns_fhe_try_decrypt_auto_refuses_malformed_single_route_operands"
+   ]
+  },
+  {
+   "function": "try_decrypt_dual",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/rns_fhe.rs",
+   "line_at_audited_commit": 3278,
+   "line_in_this_tree": 3428,
+   "verdict": "panics-on-invalid-input",
+   "evidence": {
+    "file": "crates/nine65/src/ops/rns_fhe.rs",
+    "line_at_audited_commit": 3283,
+    "source_line": "let (decoded, margin) = self.decrypt_dual_with_diagnostics(ct, sk);"
+   },
+   "why": "Same infallible decrypt, no validation; the old `Result<u64, NoiseExhausted>` could not report an input error. Observed on main: a one-lane ciphertext panics \"decrypt centering requires a supported level of at least two lanes\"; an extra lane slices past the configured primes.",
+   "action": "`check_dual_decrypt_shape` first; returns `Nine65Result<u64>` with `NoiseBudgetExhausted` for a negative margin. `decrypt_dual_with_diagnostics` keeps the explicit panic.",
+   "tests": [
+    "ops::try_api_boundary_tests::rns_fhe_try_decrypt_dual_refuses_malformed_ciphertexts_and_keys"
+   ]
+  },
+  {
+   "function": "try_decrypt_dual_scalar",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/rns_fhe.rs",
+   "line_at_audited_commit": 3311,
+   "line_in_this_tree": 3460,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/rns_fhe.rs",
+    "line_at_audited_commit": 3316,
+    "source_line": "self.validate_dual_ciphertext(ct)?;"
+   },
+   "why": "Complete prefix: ciphertext shape and canonical residues, context metadata, level of at least two, `Q_level * t` within U256, key shape and canonical residues. The `assert!`s of `is_upper_half_main` are unreachable after it.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_mul_dual_symmetric",
+   "visibility": "pub",
+   "file": "crates/nine65/src/ops/rns_fhe.rs",
+   "line_at_audited_commit": 3684,
+   "line_in_this_tree": 3842,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/ops/rns_fhe.rs",
+    "line_at_audited_commit": 3707,
+    "source_line": "message: \"invalid symmetric secret key\".into(),"
+   },
+   "why": "Key shape and canonical residues are checked here, ciphertext shape and residues in `try_mul_dual_symmetric_with_s2`; the evaluator returns typed errors.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_to_u128",
+   "visibility": "pub",
+   "file": "crates/nine65/src/params/manufactured.rs",
+   "line_at_audited_commit": 140,
+   "line_in_this_tree": 140,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/params/manufactured.rs",
+    "line_at_audited_commit": 141,
+    "source_line": "if self.limbs.len() > 2 {"
+   },
+   "why": "Length check, then `get(..).unwrap_or(0)`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_to_u256",
+   "visibility": "pub",
+   "file": "crates/nine65/src/params/manufactured.rs",
+   "line_at_audited_commit": 153,
+   "line_in_this_tree": 153,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/params/manufactured.rs",
+    "line_at_audited_commit": 154,
+    "source_line": "if self.limbs.len() > 4 {"
+   },
+   "why": "Length check, then `get(..).unwrap_or(0)`.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_rns_product",
+   "visibility": "pub",
+   "file": "crates/nine65/src/params/mod.rs",
+   "line_at_audited_commit": 245,
+   "line_in_this_tree": 245,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/params/mod.rs",
+    "line_at_audited_commit": 248,
+    "source_line": ".try_fold(1u128, |acc, &prime| acc.checked_mul(prime as u128))"
+   },
+   "why": "Checked fold.",
+   "action": "none",
+   "tests": []
+  },
+  {
+   "function": "try_rns_product_u256",
+   "visibility": "pub",
+   "file": "crates/nine65/src/params/mod.rs",
+   "line_at_audited_commit": 253,
+   "line_in_this_tree": 253,
+   "verdict": "clean",
+   "evidence": {
+    "file": "crates/nine65/src/params/mod.rs",
+    "line_at_audited_commit": 254,
+    "source_line": "crate::arithmetic::rns::U256::checked_product_u64s(&self.primes)"
+   },
+   "why": "Checked 256-bit product.",
+   "action": "none",
+   "tests": []
+  }
+ ],
+ "logs": {
+  "cargo_check_workspace.log": {
+   "bytes": 119,
+   "result_lines": [
+    "EXIT=0"
+   ]
+  },
+  "cargo_fmt_check.log": {
+   "bytes": 36,
+   "result_lines": [
+    "EXIT=0"
+   ]
+  },
+  "check_no_floats.log": {
+   "bytes": 124,
+   "result_lines": [
+    "No-floats (benches/tests/bin) gate PASSED (123 files scanned)",
+    "EXIT=0"
+   ]
+  },
+  "check_no_panics_ratchet.log": {
+   "bytes": 3602,
+   "result_lines": [
+    "    RATCHET REGRESSION: baseline for crates/nine65/src '\\.expect(' is 77, found 79",
+    "RATCHET MODE \u2014 FAILING: at least one (dir, pattern) count exceeds its",
+    "EXIT=1"
+   ]
+  },
+  "check_no_panics_ratchet_dc76788.log": {
+   "bytes": 3697,
+   "result_lines": [
+    "    RATCHET REGRESSION: baseline for crates/nine65/src '\\.expect(' is 77, found 79",
+    "RATCHET MODE \u2014 FAILING: at least one (dir, pattern) count exceeds its",
+    "EXIT=1"
+   ]
+  },
+  "fhe_service_release.log": {
+   "bytes": 10595,
+   "result_lines": [
+    "START 2026-12-14T02:26:14Z load: 3.57 2.23 1.14 1/153 4052",
+    "test result: ok. 54 passed; 0 failed; 27 ignored; 0 measured; 0 filtered out; finished in 2.83s",
+    "test result: ok. 28 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+    "EXIT=0",
+    "END 2026-12-14T02:27:01Z load: 3.03 2.29 1.22 2/168 4291"
+   ]
+  },
+  "gate_list_this_tree.log": {
+   "bytes": 9681,
+   "result_lines": [
+    "check_try_api_prefix: scanned 86 try_* function(s) in 21 file(s); 0 violation(s)",
+    "EXIT=0"
+   ]
+  },
+  "gate_on_dc76788.log": {
+   "bytes": 440,
+   "result_lines": [
+    "VIOLATION crates/nine65/src/arithmetic/rns.rs:998: `assert!` in the caller-validation prefix of `try_to_int_level` (defined at line 997)",
+    "VIOLATION crates/nine65/src/arithmetic/rns.rs:1002: `assert_eq!` in the caller-validation prefix of `try_to_int_level` (defined at line 997)",
+    "check_try_api_prefix: scanned 86 try_* function(s) in 21 file(s); 2 violation(s)",
+    "EXIT=1"
+   ]
+  },
+  "gate_on_this_tree.log": {
+   "bytes": 130,
+   "result_lines": [
+    "check_try_api_prefix: scanned 86 try_* function(s) in 21 file(s); 0 violation(s)",
+    "EXIT=0"
+   ]
+  },
+  "gate_self_test.log": {
+   "bytes": 177,
+   "result_lines": [
+    "check_try_api_prefix --self-test: OK (7 synthetic injections and 1 real-tree injection detected; clean inputs pass)",
+    "EXIT=0"
+   ]
+  },
+  "nine65_lib_release.log": {
+   "bytes": 162397,
+   "result_lines": [
+    "START 2026-12-14T02:22:18Z load: 0.73 1.03 0.56 8/178 4040",
+    "test result: ok. 1287 passed; 0 failed; 150 ignored; 0 measured; 0 filtered out; finished in 71.33s",
+    "EXIT=0",
+    "END 2026-12-14T02:26:14Z load: 3.57 2.23 1.14 1/153 4050"
+   ]
+  },
+  "probe_engine_overflow.log": {
+   "bytes": 4611,
+   "result_lines": []
+  },
+  "probe_main_dc76788.log": {
+   "bytes": 7821,
+   "result_lines": [
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1414 filtered out; finished in 0.06s",
+    "EXIT=0",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1415 filtered out; finished in 0.51s",
+    "EXIT=0"
+   ]
+  }
+ }
+}
