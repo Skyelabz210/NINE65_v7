@@ -19,8 +19,10 @@ records. The natural final home is Theory of the One's `evidence/` tree.
 
 From `CRAM-Fluid/README.md` inside the archive (quoted scope, not re-interpreted):
 
-- **32³ production readout.** Adding star sisters 30,031 and 60,061 to the squared sisters
-  9, 25, 49, 121 gives a combined period of 62,560,421,947,173,150. Across 25 production
+- **32³ production readout.** Adding star sisters 30,031 and 60,061 to the intact primary
+  (period 30,030) and the squared sisters 9, 25, 49, 121 gives a combined period of
+  62,560,421,947,173,150 = 30,030 · 1,155 · 30,031 · 60,061, the lcm of all seven moduli;
+  the sisters and stars without the primary have lcm 2,406,170,074,891,275. Across 25 production
   steps of the pinned N32 solver (Taylor–Green amplitude 100 for 5 steps, Taylor–Green
   amplitude 1000 for 15 steps, ABC amplitude 100 for 5 steps) the widened readout matched
   all 2,457,600 vorticity component readings; 530,944 of them lay outside the earlier
