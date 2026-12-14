@@ -7,6 +7,7 @@ Published collection prepared 2026-11-17. This directory brings the complete loc
 - [CRAM Atlas: Safe Basis, fifth operator and evidence map](ATLAS.md)
 
 - [Owner clarification: fixed primary and arbitrary-modulus dependent sisters](FIXED_PRIMARY_SISTER_TRAYS_2026-11-17.md)
+- [Independent replay of the CRAM fluid bundle: 32³ production readout, 128³ recovery, continuum certificates — 2026-12-14](CRAM_FLUID_BUNDLE_INDEPENDENT_REPLAY_2026-12-14.md)
 - [Full Prime Family read: role transport, dependent composites and corrections](PRIME_FAMILY_RECONCILIATION_2026-11-17.md)
 - [Current engine specification](../../../lean4/CRAMUniversal/docs/cram/CORE_SPEC.md)
 - [Proof obligations and remaining implementation work](../../../lean4/CRAMUniversal/docs/cram/PROOF_OBLIGATIONS.md)
