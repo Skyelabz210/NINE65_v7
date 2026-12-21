@@ -341,7 +341,7 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     machine.load(0, 0).unwrap();
     machine.load(1, 1).unwrap();
     machine.load(2, 3).unwrap();
-    let constants = [
+    let constants: [[u64; 5]; 3] = [
         machine.read(0).unwrap().try_into().unwrap(),
         machine.read(1).unwrap().try_into().unwrap(),
         machine.read(2).unwrap().try_into().unwrap(),
