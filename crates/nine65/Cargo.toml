@@ -131,6 +131,12 @@ rand_chacha = { workspace = true }
 # declare `required-features = ["parallel"]` rather than pulling rayon in
 # unconditionally as a dev-dependency.
 
+# Heterogeneous 3-SAT correctness and MANA lane-parallel equivalence.
+# Requires the actual CRAM operator backend and UNHAL -> MANA accelerator.
+[[test]]
+name = "cram_3sat_mana"
+required-features = ["accelerated", "exact_transcendentals_backend"]
+
 [[bin]]
 name = "nine65_v7_demo"
 path = "src/bin/nine65_v7_demo.rs"
