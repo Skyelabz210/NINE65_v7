@@ -1,0 +1,420 @@
+//! End-to-end heterogeneous CRAM 3-SAT test through UNHAL -> MANA.
+//!
+//! Each MANA task owns one B5 residue lane and evaluates the complete batch
+//! of formulas/assignments for that lane. The schema remains heterogeneous:
+//! lane i executes schema[i]'s operator at every gate stage. The five lane
+//! outputs are then compared bit-for-bit with one another and with an
+//! independent Boolean oracle.
+//!
+//! Run:
+//! cargo test -p nine65 --test cram_3sat_mana -- --nocapture
+
+use exact_transcendentals::cram_machine::{Cram, DISCRIMINATING_BASIS};
+use exact_transcendentals::cram_ops::{parse_schema, CramOp, Schema};
+use std::collections::BTreeSet;
+use unhal::accelerator::{Accelerator, AcceleratorConfig};
+
+type Clause = [(usize, bool); 3];
+
+#[derive(Clone, Debug)]
+struct Formula {
+    n: usize,
+    clauses: Vec<Clause>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Row {
+    assignment_values: Vec<u8>,
+    sat: bool,
+    witness: Option<usize>,
+}
+
+#[derive(Clone)]
+struct LaneResult {
+    worker: String,
+    rows: Vec<Row>,
+}
+
+fn apply(schemas: &[Schema], stage: usize, lane: usize, a: u64, b: u64, p: u64) -> u64 {
+    schemas[stage].ops()[lane]
+        .apply(a, b, p)
+        .expect("the selected CRAM operator must be defined on this Boolean input")
+}
+
+fn not_lane(s: &[Schema], lane: usize, p: u64, zero: u64, one: u64, a: u64) -> u64 {
+    let intermediate = apply(s, 0, lane, a, zero, p);
+    apply(s, 1, lane, one, intermediate, p)
+}
+
+fn and_lane(
+    s: &[Schema],
+    lane: usize,
+    p: u64,
+    zero: u64,
+    three: u64,
+    a: u64,
+    b: u64,
+) -> u64 {
+    let mut value = apply(s, 2, lane, a, b, p);       // MAMMM
+    value = apply(s, 3, lane, value, zero, p);        // _Q__Q
+    value = apply(s, 4, lane, value, a, p);           // _S___
+    value = apply(s, 5, lane, value, b, p);           // _S___
+    apply(s, 6, lane, value, three, p)                // _M___
+}
+
+fn or_lane(
+    s: &[Schema],
+    lane: usize,
+    p: u64,
+    zero: u64,
+    one: u64,
+    three: u64,
+    a: u64,
+    b: u64,
+) -> u64 {
+    let na = not_lane(s, lane, p, zero, one, a);
+    let nb = not_lane(s, lane, p, zero, one, b);
+    let both_false = and_lane(s, lane, p, zero, three, na, nb);
+    not_lane(s, lane, p, zero, one, both_false)
+}
+
+fn reduce_tree<F>(mut values: Vec<u64>, mut op: F) -> u64
+where
+    F: FnMut(u64, u64) -> u64,
+{
+    assert!(!values.is_empty());
+    while values.len() > 1 {
+        let mut next = Vec::with_capacity((values.len() + 1) / 2);
+        let mut i = 0;
+        while i + 1 < values.len() {
+            next.push(op(values[i], values[i + 1]));
+            i += 2;
+        }
+        if i < values.len() {
+            next.push(values[i]);
+        }
+        values = next;
+    }
+    values[0]
+}
+
+fn evaluate_formula_lane(
+    formula: &Formula,
+    lane: usize,
+    p: u64,
+    zero: u64,
+    one: u64,
+    three: u64,
+    schemas: &[Schema],
+) -> Row {
+    let domain = 1usize << formula.n;
+    let mut assignment_values = Vec::with_capacity(domain);
+
+    for assignment in 0..domain {
+        let clause_values: Vec<u64> = formula
+            .clauses
+            .iter()
+            .map(|clause| {
+                let literal: Vec<u64> = clause
+                    .iter()
+                    .map(|&(variable, negative)| {
+                        let bit = ((assignment >> variable) & 1) as u64;
+                        // S6 ingress: lane 2 is retained as the parity/source
+                        // witness; this active B5 lane is the same Boolean bit.
+                        let parity_source = bit % 2;
+                        let residue = bit % p;
+                        assert_eq!(parity_source, bit);
+                        assert_eq!(residue, bit);
+                        if negative {
+                            not_lane(schemas, lane, p, zero, one, residue)
+                        } else {
+                            residue
+                        }
+                    })
+                    .collect();
+                let first_two = or_lane(
+                    schemas, lane, p, zero, one, three, literal[0], literal[1],
+                );
+                or_lane(
+                    schemas, lane, p, zero, one, three, first_two, literal[2],
+                )
+            })
+            .collect();
+
+        let formula_value = if clause_values.is_empty() {
+            one // empty CNF is the identity: true
+        } else {
+            reduce_tree(clause_values, |a, b| {
+                and_lane(schemas, lane, p, zero, three, a, b)
+            })
+        };
+        assert!(formula_value <= 1, "CNF output must be Boolean");
+        assignment_values.push(formula_value as u8);
+    }
+
+    // Existential OR-collapse, retaining every level for witness recovery.
+    let mut levels = vec![assignment_values.iter().map(|&x| x as u64).collect::<Vec<_>>()];
+    while levels.last().unwrap().len() > 1 {
+        let previous = levels.last().unwrap();
+        let mut next = Vec::with_capacity(previous.len() / 2);
+        for pair in previous.chunks_exact(2) {
+            next.push(or_lane(
+                schemas, lane, p, zero, one, three, pair[0], pair[1],
+            ));
+        }
+        levels.push(next);
+    }
+
+    let sat = levels.last().unwrap()[0] == 1;
+    let witness = if sat {
+        // Negate every left-child summary in one logical batch (per lane),
+        // then follow the unique left-first path through the saved OR tree.
+        let mut left_values = Vec::new();
+        let mut offsets = vec![0usize; levels.len()];
+        for level in 1..levels.len() {
+            offsets[level] = left_values.len();
+            for parent in 0..levels[level].len() {
+                left_values.push(levels[level - 1][2 * parent]);
+            }
+        }
+        let negated_lefts: Vec<u64> = left_values
+            .into_iter()
+            .map(|x| not_lane(schemas, lane, p, zero, one, x))
+            .collect();
+
+        let mut index = 0usize;
+        let mut address = 0usize;
+        for level in (1..levels.len()).rev() {
+            let branch = negated_lefts[offsets[level] + index] as usize;
+            address |= branch << (level - 1);
+            index = 2 * index + branch;
+        }
+        Some(address)
+    } else {
+        None
+    };
+
+    Row { assignment_values, sat, witness }
+}
+
+fn evaluate_lane(
+    lane: usize,
+    formulas: &[Formula],
+    schemas: &[Schema],
+    constants: &[[u64; 5]; 3],
+) -> LaneResult {
+    let p = DISCRIMINATING_BASIS[lane];
+    let zero = constants[0][lane];
+    let one = constants[1][lane];
+    let three = constants[2][lane];
+    let rows = formulas
+        .iter()
+        .map(|formula| {
+            evaluate_formula_lane(formula, lane, p, zero, one, three, schemas)
+        })
+        .collect();
+    LaneResult {
+        worker: format!("{:?}", std::thread::current().id()),
+        rows,
+    }
+}
+
+fn oracle_values(formula: &Formula) -> Vec<u8> {
+    (0..(1usize << formula.n))
+        .map(|assignment| {
+            let sat = formula.clauses.iter().all(|clause| {
+                clause.iter().any(|&(variable, negative)| {
+                    (((assignment >> variable) & 1) == 1) != negative
+                })
+            });
+            sat as u8
+        })
+        .collect()
+}
+
+fn oracle_witness(formula: &Formula) -> Option<usize> {
+    oracle_values(formula).iter().position(|&value| value == 1)
+}
+
+fn canonical_three_variable_family() -> Vec<Formula> {
+    let signed_clauses: Vec<Clause> = (0..8u8)
+        .map(|signs| {
+            [
+                (0, signs & 1 != 0),
+                (1, signs & 2 != 0),
+                (2, signs & 4 != 0),
+            ]
+        })
+        .collect();
+
+    (0..256usize)
+        .map(|mask| Formula {
+            n: 3,
+            clauses: signed_clauses
+                .iter()
+                .enumerate()
+                .filter_map(|(index, clause)| {
+                    ((mask >> index) & 1 == 1).then_some(*clause)
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.0 = x;
+        x.wrapping_mul(0x2545_F491_4F6C_DD1D)
+    }
+
+    fn below(&mut self, bound: u64) -> u64 {
+        self.next() % bound
+    }
+}
+
+fn random_clause(rng: &mut Rng, n: usize) -> Clause {
+    let mut variables = [0usize; 3];
+    loop {
+        for variable in &mut variables {
+            *variable = rng.below(n as u64) as usize;
+        }
+        if variables[0] != variables[1]
+            && variables[0] != variables[2]
+            && variables[1] != variables[2]
+        {
+            break;
+        }
+    }
+    [
+        (variables[0], rng.below(2) == 1),
+        (variables[1], rng.below(2) == 1),
+        (variables[2], rng.below(2) == 1),
+    ]
+}
+
+fn extended_family() -> Vec<Formula> {
+    let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
+    let mut formulas = Vec::new();
+    for n in 3..=14usize {
+        let count = if n <= 10 { 6 } else if n <= 12 { 3 } else { 2 };
+        for case in 0..count {
+            let clause_count = (426 * n + 50) / 100;
+            let mut clauses: Vec<Clause> = (0..clause_count)
+                .map(|_| random_clause(&mut rng, n))
+                .collect();
+            if case % 3 == 2 {
+                for signs in 0..8u8 {
+                    clauses.push([
+                        (0, signs & 1 != 0),
+                        (1, signs & 2 != 0),
+                        (2, signs & 4 != 0),
+                    ]);
+                }
+            }
+            formulas.push(Formula { n, clauses });
+        }
+    }
+    formulas
+}
+
+#[test]
+fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
+    let schemas: Vec<Schema> = [
+        "_NQ__", "SASSS", "MAMMM", "_Q__Q", "_S___", "_S___", "_M___",
+    ]
+    .iter()
+    .map(|notation| parse_schema(notation, &DISCRIMINATING_BASIS).unwrap())
+    .collect();
+
+    // Every active schema is in the v9.1 degree-at-most-two core.
+    assert!(schemas.iter().all(|schema| schema.max_deg() <= 2));
+    assert!(schemas.iter().all(|schema| schema.rho() == 3));
+
+    // Load constants through the CRAM machine, not hand-authored residue tuples.
+    let mut machine = Cram::discriminating(4);
+    machine.load(0, 0).unwrap();
+    machine.load(1, 1).unwrap();
+    machine.load(2, 3).unwrap();
+    let constants: [[u64; 5]; 3] = [
+        machine.read(0).unwrap().try_into().unwrap(),
+        machine.read(1).unwrap().try_into().unwrap(),
+        machine.read(2).unwrap().try_into().unwrap(),
+    ];
+
+    // The v9.1 multiplication endpoint is identical to the old divide-by-two
+    // endpoint on every Boolean pair, while staying inside the strict core.
+    for a in [0u64, 1] {
+        for b in [0u64, 1] {
+            let doubled = ((a + b) * (a + b) - a - b) as u64;
+            let old = CramOp::Div.apply(doubled, 2, 5).unwrap();
+            let revised = CramOp::Mul.apply(doubled, 3, 5).unwrap();
+            assert_eq!(old, revised);
+            assert_eq!(revised, a * b);
+        }
+    }
+
+    let mut formulas = canonical_three_variable_family();
+    formulas.extend(extended_family());
+    assert_eq!(formulas.len(), 314);
+
+    let parallel = Accelerator::new(AcceleratorConfig {
+        lane_parallel_threshold: 2,
+        ..AcceleratorConfig::default()
+    });
+    let sequential = Accelerator::new(AcceleratorConfig::sequential());
+
+    // This is the production UNHAL entry point. MANA receives five independent
+    // heterogeneous lane tasks; each task evaluates the entire formula batch.
+    let parallel_lanes = parallel.run_lanes(5, |lane| {
+        evaluate_lane(lane, &formulas, &schemas, &constants)
+    });
+    let sequential_lanes = sequential.run_lanes(5, |lane| {
+        evaluate_lane(lane, &formulas, &schemas, &constants)
+    });
+
+    let parallel_workers: BTreeSet<String> =
+        parallel_lanes.iter().map(|lane| lane.worker.clone()).collect();
+    let parallel_rows: Vec<Vec<Row>> =
+        parallel_lanes.iter().map(|lane| lane.rows.clone()).collect();
+    let sequential_rows: Vec<Vec<Row>> =
+        sequential_lanes.iter().map(|lane| lane.rows.clone()).collect();
+
+    // Lane-order-independent, bit-identical equivalence with the sequential path.
+    assert_eq!(parallel_rows, sequential_rows);
+    for lane in 1..5 {
+        assert_eq!(parallel_rows[0], parallel_rows[lane]);
+    }
+
+    let mut assignments = 0usize;
+    let mut sat_count = 0usize;
+    let mut unsat_count = 0usize;
+    for (index, formula) in formulas.iter().enumerate() {
+        let expected = oracle_values(formula);
+        let expected_witness = oracle_witness(formula);
+        let actual = &parallel_rows[0][index];
+        assert_eq!(actual.assignment_values, expected, "formula {index}");
+        assert_eq!(actual.sat, expected_witness.is_some(), "formula {index}");
+        assert_eq!(actual.witness, expected_witness, "formula {index}");
+        assignments += expected.len();
+        if actual.sat {
+            sat_count += 1;
+        } else {
+            unsat_count += 1;
+        }
+    }
+
+    println!(
+        "CRAM_3SAT_MANA formulas={} assignments={} sat={} unsat={} distinct_mana_workers={}",
+        formulas.len(), assignments, sat_count, unsat_count, parallel_workers.len()
+    );
+
+    assert_eq!(sat_count, 288);
+    assert_eq!(unsat_count, 26);
+    assert_eq!(assignments, 81_872);
+}
