@@ -43,8 +43,6 @@ struct ResidueAmbiguityWitness {
     left_assignment: usize,
     right_assignment: usize,
     quadratic_signature: [u8; 3],
-    left_linear_mod3: u8,
-    right_linear_mod3: u8,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -57,18 +55,17 @@ struct ResidueObservabilityReport {
     square_signature_targets: usize,
     square_signature_ambiguities: usize,
     linear_mod3_resolutions: usize,
+    linear_mod3_reads: usize,
     targets_after_refinement: usize,
     unresolved_after_refinement: usize,
     ambiguity_witnesses: Vec<ResidueAmbiguityWitness>,
 }
 
-/// A target-driven observation packet on the distinct prime lanes 3, 5 and 7.
-/// Each lane computes sum((i+1)^2 * x_i) mod p via CRAM Sqr -> Mul -> Add.
-/// The linear mod-3 observation is requested only when the quadratic packet
-/// leaves a target ambiguous.
-fn residue_observation(assignment: usize, n: usize) -> ([u8; 3], u8) {
+/// Quadratic-index observation, evaluated only on the distinct prime lanes
+/// 3, 5 and 7 through CRAM Sqr -> Mul -> Add.
+fn quadratic_signature(assignment: usize, n: usize) -> [u8; 3] {
     let primes = [3u64, 5, 7];
-    let mut square_signature = [0u8; 3];
+    let mut signature = [0u8; 3];
 
     for (lane, &prime) in primes.iter().enumerate() {
         let mut sum = 0u64;
@@ -85,51 +82,60 @@ fn residue_observation(assignment: usize, n: usize) -> ([u8; 3], u8) {
                 .apply(sum, term, prime)
                 .expect("addition is defined on every prime lane");
         }
-        square_signature[lane] = sum as u8;
+        signature[lane] = sum as u8;
     }
+    signature
+}
 
-    let mut linear_mod3 = 0u64;
+/// Target-demanded linear observation. It is not called unless a target
+/// collides under the quadratic packet.
+fn linear_signature_mod3(assignment: usize, n: usize) -> u8 {
+    let mut sum = 0u64;
     for variable in 0..n {
         let index = (variable + 1) as u64;
         let bit = ((assignment >> variable) & 1) as u64;
         let term = CramOp::Mul
             .apply(index, bit, 3)
             .expect("linear observation multiplication is defined mod 3");
-        linear_mod3 = CramOp::Add
-            .apply(linear_mod3, term, 3)
+        sum = CramOp::Add
+            .apply(sum, term, 3)
             .expect("linear observation addition is defined mod 3");
     }
-
-    (square_signature, linear_mod3 as u8)
+    sum as u8
 }
 
-/// Returns a pair of satisfying assignments in one observation fiber that
-/// disagree on the requested target variable, if such a collision exists.
+/// Returns an ambiguity witness if one observation fiber contains satisfying
+/// assignments that disagree on the target. The count reports how many
+/// fallback linear observations were actually evaluated.
 fn target_collision_witness(
     assignment_values: &[u8],
     n: usize,
     target_variable: usize,
     include_linear_mod3: bool,
-) -> Option<(usize, usize)> {
+) -> (Option<(usize, usize)>, usize) {
     let mut fibers: BTreeMap<([u8; 3], u8), [Option<usize>; 2]> = BTreeMap::new();
+    let mut linear_reads = 0usize;
 
     for (assignment, &satisfies) in assignment_values.iter().enumerate() {
         if satisfies == 0 {
             continue;
         }
-        let (square_signature, linear_mod3) = residue_observation(assignment, n);
-        let key = (
-            square_signature,
-            if include_linear_mod3 { linear_mod3 } else { 0 },
-        );
+        let signature = quadratic_signature(assignment, n);
+        let linear = if include_linear_mod3 {
+            linear_reads += 1;
+            linear_signature_mod3(assignment, n)
+        } else {
+            0
+        };
+        let key = (signature, linear);
         let bit = ((assignment >> target_variable) & 1) as usize;
         let fiber = fibers.entry(key).or_insert([None, None]);
         if let Some(other) = fiber[1 - bit] {
-            return Some((other, assignment));
+            return (Some((other, assignment)), linear_reads);
         }
         fiber[bit] = Some(assignment);
     }
-    None
+    (None, linear_reads)
 }
 
 fn analyze_residue_observability(
@@ -169,38 +175,35 @@ fn analyze_residue_observability(
                 report.formula_forced_targets += 1;
             }
 
-            match target_collision_witness(
+            let (square_witness, _) = target_collision_witness(
                 &row.assignment_values,
                 formula.n,
                 target_variable,
                 false,
-            ) {
+            );
+            match square_witness {
                 None => {
                     report.square_signature_targets += 1;
                     report.targets_after_refinement += 1;
                 }
                 Some((left, right)) => {
                     report.square_signature_ambiguities += 1;
-                    let (signature, left_linear) = residue_observation(left, formula.n);
-                    let (_, right_linear) = residue_observation(right, formula.n);
                     report.ambiguity_witnesses.push(ResidueAmbiguityWitness {
                         formula_index,
                         variable: target_variable,
                         left_assignment: left,
                         right_assignment: right,
-                        quadratic_signature: signature,
-                        left_linear_mod3: left_linear,
-                        right_linear_mod3: right_linear,
+                        quadratic_signature: quadratic_signature(left, formula.n),
                     });
 
-                    if target_collision_witness(
+                    let (refined_witness, reads) = target_collision_witness(
                         &row.assignment_values,
                         formula.n,
                         target_variable,
                         true,
-                    )
-                    .is_none()
-                    {
+                    );
+                    report.linear_mod3_reads += reads;
+                    if refined_witness.is_none() {
                         report.linear_mod3_resolutions += 1;
                         report.targets_after_refinement += 1;
                     } else {
@@ -609,6 +612,7 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     assert_eq!(observability.square_signature_targets, 1_012);
     assert_eq!(observability.square_signature_ambiguities, 4);
     assert_eq!(observability.linear_mod3_resolutions, 4);
+    assert_eq!(observability.linear_mod3_reads, 8);
     assert_eq!(observability.targets_after_refinement, 1_016);
     assert_eq!(observability.unresolved_after_refinement, 0);
 
@@ -619,8 +623,9 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
             && w.left_assignment == 550
             && w.right_assignment == 1_006
             && w.quadratic_signature == [2, 4, 2]
-            && w.left_linear_mod3 != w.right_linear_mod3
     }));
+    assert_eq!(linear_signature_mod3(550, 10), 0);
+    assert_eq!(linear_signature_mod3(1_006, 10), 1);
 
     println!(
         "CRAM_3SAT_RESIDUE_OBSERVABILITY formulas={} sat_assignments={} target_queries={} formula_forced={} square_3_5_7={} square_ambiguities={} linear_mod3_resolved={} final_determined={}",
