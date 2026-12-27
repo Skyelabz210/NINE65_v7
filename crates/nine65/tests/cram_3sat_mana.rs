@@ -423,6 +423,8 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     // frame (fixed S6 + adjacent StarLift + dependent sisters) receives the
     // final oracle-checked formula result as one same-source/same-event state.
     let s7_sisters = [
+        SisterSpec { modulus: 2, role: SisterRole::ParkingOverflow },
+        SisterSpec { modulus: 11, role: SisterRole::CrankRankShadow },
         SisterSpec { modulus: 4, role: SisterRole::ParkingOverflow },
         SisterSpec { modulus: 121, role: SisterRole::CrankRankShadow },
         SisterSpec { modulus: 17, role: SisterRole::OverflowRecumbent },

@@ -344,7 +344,7 @@ impl S7Frame {
         if target == 1 {
             return Ok(0);
         }
-        let h_target = target / gcd_u64(S6_PRODUCT, target);
+        let h_target = exact_quotient_u64(target, gcd_u64(S6_PRODUCT, target));
         let mut known_modulus = 1u64;
         let mut known_residue = 0u64;
         let mut observations = Vec::with_capacity(self.readings.sisters.len() + 1);
@@ -357,7 +357,7 @@ impl S7Frame {
         );
 
         for (anchor, sister_residue) in observations {
-            let h_anchor = anchor / gcd_u64(S6_PRODUCT, anchor);
+            let h_anchor = exact_quotient_u64(anchor, gcd_u64(S6_PRODUCT, anchor));
             let shared = gcd_u64(h_anchor, h_target);
             if shared == 1 {
                 continue;
@@ -519,7 +519,7 @@ impl S7Frame {
         let old_star = self.readings.star.residue as u128;
         let raw_star = multiplier as u128 * old_star + offset as u128;
         let new_star = (raw_star % a) as u64;
-        let star_carry = (raw_star - new_star as u128) / a;
+        let star_carry = exact_quotient_u128(raw_star - new_star as u128, a);
         let binding = old_binding.with_event(next_event);
 
         let map_reading = |reading: BoundResidue| -> BoundResidue {
@@ -685,7 +685,7 @@ pub struct WindingClass {
 /// `r=X mod M` and `s=X mod anchor`. This is a GMI readout, not Q.
 fn solve_winding_residue(main_residue: u64, sister_residue: u64, anchor: u64) -> Result<u64, S7Error> {
     let d = gcd_u64(S6_PRODUCT, anchor);
-    let reduced_anchor = anchor / d;
+    let reduced_anchor = exact_quotient_u64(anchor, d);
     if reduced_anchor == 1 {
         return Ok(0);
     }
@@ -693,10 +693,10 @@ fn solve_winding_residue(main_residue: u64, sister_residue: u64, anchor: u64) ->
     if delta.rem_euclid(d as i128) != 0 {
         return Err(S7Error::one(Gate::T05OverlapLock, None, ViolationKind::NoSolution));
     }
-    let reduced_main = S6_PRODUCT / d;
+    let reduced_main = exact_quotient_u64(S6_PRODUCT, d);
     let inverse = inverse_mod(reduced_main % reduced_anchor, reduced_anchor)
         .ok_or_else(|| S7Error::one(Gate::Arithmetic, None, ViolationKind::NoSolution))?;
-    let quotient = delta / d as i128;
+    let quotient = exact_quotient_i128(delta, d as i128);
     Ok(signed_mul_mod(quotient, inverse, reduced_anchor))
 }
 
@@ -708,16 +708,16 @@ fn merge_congruences(a: u64, m: u64, b: u64, n: u64) -> Result<(u64, u64), S7Err
     if delta.rem_euclid(d as i128) != 0 {
         return Err(S7Error::one(Gate::T05OverlapLock, None, ViolationKind::NoSolution));
     }
-    let m1 = m / d;
-    let n1 = n / d;
+    let m1 = exact_quotient_u64(m, d);
+    let n1 = exact_quotient_u64(n, d);
     let step = if n1 == 1 {
         0
     } else {
         let inverse = inverse_mod(m1 % n1, n1)
             .ok_or_else(|| S7Error::one(Gate::Arithmetic, None, ViolationKind::NoSolution))?;
-        signed_mul_mod(delta / d as i128, inverse, n1)
+        signed_mul_mod(exact_quotient_i128(delta, d as i128), inverse, n1)
     };
-    let lcm = (m as u128 / d as u128) * n as u128;
+    let lcm = exact_quotient_u128(m as u128, d as u128) * n as u128;
     if lcm > u64::MAX as u128 {
         return Err(S7Error::one(Gate::Arithmetic, None, ViolationKind::CapacityOverflow));
     }
@@ -726,12 +726,27 @@ fn merge_congruences(a: u64, m: u64, b: u64, n: u64) -> Result<(u64, u64), S7Err
 }
 
 fn reduced_period(anchor: u64) -> u128 {
-    (anchor / gcd_u64(S6_PRODUCT, anchor)) as u128
+    exact_quotient_u64(anchor, gcd_u64(S6_PRODUCT, anchor)) as u128
 }
 
 fn checked_lcm(a: u128, b: u128) -> Option<u128> {
     let d = gcd_u128(a, b);
-    (a / d).checked_mul(b)
+    exact_quotient_u128(a, d).checked_mul(b)
+}
+
+fn exact_quotient_u64(numerator: u64, denominator: u64) -> u64 {
+    assert!(denominator > 0 && numerator % denominator == 0);
+    numerator.div_euclid(denominator)
+}
+
+fn exact_quotient_u128(numerator: u128, denominator: u128) -> u128 {
+    assert!(denominator > 0 && numerator % denominator == 0);
+    numerator.div_euclid(denominator)
+}
+
+fn exact_quotient_i128(numerator: i128, denominator: i128) -> i128 {
+    assert!(denominator > 0 && numerator.rem_euclid(denominator) == 0);
+    numerator.div_euclid(denominator)
 }
 
 fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
@@ -931,14 +946,17 @@ mod tests {
     #[test]
     fn affine_transition_updates_all_views_from_one_snapshot() {
         let specs = [
+            spec(2, SisterRole::ParkingOverflow),
+            spec(11, SisterRole::CrankRankShadow),
             spec(4, SisterRole::ParkingOverflow),
             spec(121, SisterRole::CrankRankShadow),
             spec(17, SisterRole::OverflowRecumbent),
             spec(19, SisterRole::HotPass),
         ];
         let frame = S7Frame::ingress(source(), event(1), 123_456_789, &specs).unwrap();
-        let next = frame.advance_affine(5, 7, event(2), [0x33; 32]).unwrap();
-        let expected = 5i128 * 123_456_789 + 7;
+        // 31 is a unit on the fixed S6 basis and every attached sister modulus.
+        let next = frame.advance_affine(31, 7, event(2), [0x33; 32]).unwrap();
+        let expected = 31i128 * 123_456_789 + 7;
         for lane in 0..6 {
             assert_eq!(next.readings.primary[lane].residue, expected.rem_euclid(S6_MODULI[lane] as i128) as u64);
         }
