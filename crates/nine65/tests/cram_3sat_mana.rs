@@ -36,6 +36,183 @@ struct LaneResult {
     rows: Vec<Row>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ResidueAmbiguityWitness {
+    formula_index: usize,
+    variable: usize,
+    left_assignment: usize,
+    right_assignment: usize,
+    quadratic_signature: [u8; 3],
+    left_linear_mod3: u8,
+    right_linear_mod3: u8,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ResidueObservabilityReport {
+    satisfiable_formulas: usize,
+    unsatisfiable_formulas: usize,
+    satisfying_assignments: usize,
+    target_queries: usize,
+    formula_forced_targets: usize,
+    square_signature_targets: usize,
+    square_signature_ambiguities: usize,
+    linear_mod3_resolutions: usize,
+    targets_after_refinement: usize,
+    unresolved_after_refinement: usize,
+    ambiguity_witnesses: Vec<ResidueAmbiguityWitness>,
+}
+
+/// A target-driven observation packet on the distinct prime lanes 3, 5 and 7.
+/// Each lane computes sum((i+1)^2 * x_i) mod p via CRAM Sqr -> Mul -> Add.
+/// The linear mod-3 observation is requested only when the quadratic packet
+/// leaves a target ambiguous.
+fn residue_observation(assignment: usize, n: usize) -> ([u8; 3], u8) {
+    let primes = [3u64, 5, 7];
+    let mut square_signature = [0u8; 3];
+
+    for (lane, &prime) in primes.iter().enumerate() {
+        let mut sum = 0u64;
+        for variable in 0..n {
+            let index = (variable + 1) as u64;
+            let bit = ((assignment >> variable) & 1) as u64;
+            let weight = CramOp::Sqr
+                .apply(index, 0, prime)
+                .expect("squaring an index is defined on every prime lane");
+            let term = CramOp::Mul
+                .apply(weight, bit, prime)
+                .expect("multiplication is defined on every prime lane");
+            sum = CramOp::Add
+                .apply(sum, term, prime)
+                .expect("addition is defined on every prime lane");
+        }
+        square_signature[lane] = sum as u8;
+    }
+
+    let mut linear_mod3 = 0u64;
+    for variable in 0..n {
+        let index = (variable + 1) as u64;
+        let bit = ((assignment >> variable) & 1) as u64;
+        let term = CramOp::Mul
+            .apply(index, bit, 3)
+            .expect("linear observation multiplication is defined mod 3");
+        linear_mod3 = CramOp::Add
+            .apply(linear_mod3, term, 3)
+            .expect("linear observation addition is defined mod 3");
+    }
+
+    (square_signature, linear_mod3 as u8)
+}
+
+/// Returns a pair of satisfying assignments in one observation fiber that
+/// disagree on the requested target variable, if such a collision exists.
+fn target_collision_witness(
+    assignment_values: &[u8],
+    n: usize,
+    target_variable: usize,
+    include_linear_mod3: bool,
+) -> Option<(usize, usize)> {
+    let mut fibers: BTreeMap<([u8; 3], u8), [Option<usize>; 2]> = BTreeMap::new();
+
+    for (assignment, &satisfies) in assignment_values.iter().enumerate() {
+        if satisfies == 0 {
+            continue;
+        }
+        let (square_signature, linear_mod3) = residue_observation(assignment, n);
+        let key = (
+            square_signature,
+            if include_linear_mod3 { linear_mod3 } else { 0 },
+        );
+        let bit = ((assignment >> target_variable) & 1) as usize;
+        let fiber = fibers.entry(key).or_insert([None, None]);
+        if let Some(other) = fiber[1 - bit] {
+            return Some((other, assignment));
+        }
+        fiber[bit] = Some(assignment);
+    }
+    None
+}
+
+fn analyze_residue_observability(
+    formulas: &[Formula],
+    rows: &[Row],
+) -> ResidueObservabilityReport {
+    assert_eq!(formulas.len(), rows.len(), "formula/result batch shape");
+    let mut report = ResidueObservabilityReport::default();
+
+    for (formula_index, (formula, row)) in formulas.iter().zip(rows.iter()).enumerate() {
+        if !row.sat {
+            report.unsatisfiable_formulas += 1;
+            continue;
+        }
+        report.satisfiable_formulas += 1;
+        report.satisfying_assignments += row
+            .assignment_values
+            .iter()
+            .filter(|&&value| value == 1)
+            .count();
+
+        let satisfying: Vec<usize> = row
+            .assignment_values
+            .iter()
+            .enumerate()
+            .filter_map(|(assignment, &value)| (value == 1).then_some(assignment))
+            .collect();
+        assert!(!satisfying.is_empty(), "SAT row must have a satisfying assignment");
+
+        for target_variable in 0..formula.n {
+            report.target_queries += 1;
+            let first_value = (satisfying[0] >> target_variable) & 1;
+            if satisfying
+                .iter()
+                .all(|&assignment| ((assignment >> target_variable) & 1) == first_value)
+            {
+                report.formula_forced_targets += 1;
+            }
+
+            match target_collision_witness(
+                &row.assignment_values,
+                formula.n,
+                target_variable,
+                false,
+            ) {
+                None => {
+                    report.square_signature_targets += 1;
+                    report.targets_after_refinement += 1;
+                }
+                Some((left, right)) => {
+                    report.square_signature_ambiguities += 1;
+                    let (signature, left_linear) = residue_observation(left, formula.n);
+                    let (_, right_linear) = residue_observation(right, formula.n);
+                    report.ambiguity_witnesses.push(ResidueAmbiguityWitness {
+                        formula_index,
+                        variable: target_variable,
+                        left_assignment: left,
+                        right_assignment: right,
+                        quadratic_signature: signature,
+                        left_linear_mod3: left_linear,
+                        right_linear_mod3: right_linear,
+                    });
+
+                    if target_collision_witness(
+                        &row.assignment_values,
+                        formula.n,
+                        target_variable,
+                        true,
+                    )
+                    .is_none()
+                    {
+                        report.linear_mod3_resolutions += 1;
+                        report.targets_after_refinement += 1;
+                    } else {
+                        report.unresolved_after_refinement += 1;
+                    }
+                }
+            }
+        }
+    }
+    report
+}
+
 fn apply(schemas: &[Schema], stage: usize, lane: usize, a: u64, b: u64, p: u64) -> u64 {
     schemas[stage].ops()[lane]
         .apply(a, b, p)
