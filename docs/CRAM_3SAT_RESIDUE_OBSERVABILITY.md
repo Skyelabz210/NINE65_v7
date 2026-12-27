@@ -25,7 +25,7 @@ This pilot uses only the distinct prime lanes **3, 5, and 7**. It does not intro
 
 For a Boolean assignment (x_0,\ldots,x_{n-1}), define the quadratic-index signature
 
-`S_p(x)=\sum_{i=0}^{n-1}(i+1)^2x_i \pmod p,quad p\in\{3,5,7\}.`
+`S_p(x) = sum((i+1)^2 * x_i) mod p, for p in {3, 5, 7}.`
 
 Each lane evaluates the same form with the native CRAM operators `Sqr → Mul → Add`. The resulting packet is the three-coordinate observation `(S_3,S_5,S_7)`.
 
