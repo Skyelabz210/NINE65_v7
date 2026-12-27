@@ -105,37 +105,35 @@ fn linear_signature_mod3(assignment: usize, n: usize) -> u8 {
 }
 
 /// Returns an ambiguity witness if one observation fiber contains satisfying
-/// assignments that disagree on the target. The count reports how many
-/// fallback linear observations were actually evaluated.
+/// assignments that disagree on the target. An optional cached linear packet
+/// is shared across all target queries for this formula.
 fn target_collision_witness(
     assignment_values: &[u8],
     n: usize,
     target_variable: usize,
-    include_linear_mod3: bool,
-) -> (Option<(usize, usize)>, usize) {
+    linear_observations: Option<&[Option<u8>]>,
+) -> Option<(usize, usize)> {
     let mut fibers: BTreeMap<([u8; 3], u8), [Option<usize>; 2]> = BTreeMap::new();
-    let mut linear_reads = 0usize;
 
     for (assignment, &satisfies) in assignment_values.iter().enumerate() {
         if satisfies == 0 {
             continue;
         }
         let signature = quadratic_signature(assignment, n);
-        let linear = if include_linear_mod3 {
-            linear_reads += 1;
-            linear_signature_mod3(assignment, n)
-        } else {
-            0
+        let linear = match linear_observations {
+            Some(values) => values[assignment]
+                .expect("every satisfying assignment has one cached linear read"),
+            None => 0,
         };
         let key = (signature, linear);
         let bit = ((assignment >> target_variable) & 1) as usize;
         let fiber = fibers.entry(key).or_insert([None, None]);
         if let Some(other) = fiber[1 - bit] {
-            return (Some((other, assignment)), linear_reads);
+            return Some((other, assignment));
         }
         fiber[bit] = Some(assignment);
     }
-    (None, linear_reads)
+    None
 }
 
 fn analyze_residue_observability(
@@ -164,6 +162,10 @@ fn analyze_residue_observability(
             .filter_map(|(assignment, &value)| (value == 1).then_some(assignment))
             .collect();
         assert!(!satisfying.is_empty(), "SAT row must have a satisfying assignment");
+        // The additional linear lane observation is acquired only if the
+        // first quadratic packet leaves a target ambiguous. Once acquired,
+        // its same-event values are shared by every target query in this row.
+        let mut linear_observations: Option<Vec<Option<u8>>> = None;
 
         for target_variable in 0..formula.n {
             report.target_queries += 1;
@@ -175,11 +177,11 @@ fn analyze_residue_observability(
                 report.formula_forced_targets += 1;
             }
 
-            let (square_witness, _) = target_collision_witness(
+            let square_witness = target_collision_witness(
                 &row.assignment_values,
                 formula.n,
                 target_variable,
-                false,
+                None,
             );
             match square_witness {
                 None => {
@@ -196,13 +198,21 @@ fn analyze_residue_observability(
                         quadratic_signature: quadratic_signature(left, formula.n),
                     });
 
-                    let (refined_witness, reads) = target_collision_witness(
+                    if linear_observations.is_none() {
+                        let mut observed = vec![None; row.assignment_values.len()];
+                        for &assignment in &satisfying {
+                            observed[assignment] =
+                                Some(linear_signature_mod3(assignment, formula.n));
+                            report.linear_mod3_reads += 1;
+                        }
+                        linear_observations = Some(observed);
+                    }
+                    let refined_witness = target_collision_witness(
                         &row.assignment_values,
                         formula.n,
                         target_variable,
-                        true,
+                        linear_observations.as_deref(),
                     );
-                    report.linear_mod3_reads += reads;
                     if refined_witness.is_none() {
                         report.linear_mod3_resolutions += 1;
                         report.targets_after_refinement += 1;
@@ -612,7 +622,7 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     assert_eq!(observability.square_signature_targets, 1_012);
     assert_eq!(observability.square_signature_ambiguities, 4);
     assert_eq!(observability.linear_mod3_resolutions, 4);
-    assert_eq!(observability.linear_mod3_reads, 8);
+    assert_eq!(observability.linear_mod3_reads, 5);
     assert_eq!(observability.targets_after_refinement, 1_016);
     assert_eq!(observability.unresolved_after_refinement, 0);
 
