@@ -12,7 +12,7 @@
 use exact_transcendentals::cram_machine::{Cram, DISCRIMINATING_BASIS};
 use exact_transcendentals::cram_ops::{parse_schema, CramOp, Schema};
 use exact_transcendentals::s7::{S7Frame, SisterRole, SisterSpec};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use unhal::accelerator::{Accelerator, AcceleratorConfig};
 
 type Clause = [(usize, bool); 3];
@@ -418,6 +418,44 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     assert_eq!(sat_count, 288);
     assert_eq!(unsat_count, 26);
     assert_eq!(assignments, 81_872);
+
+    // Execution observability: ask for each satisfying variable separately.
+    // First query only the quadratic residue packet on the distinct 3/5/7
+    // lanes. Add the linear mod-3 observation only for targets with a
+    // two-assignment collision in the quadratic packet.
+    let observability = analyze_residue_observability(&formulas, &parallel_rows[0]);
+    assert_eq!(observability.satisfiable_formulas, 288);
+    assert_eq!(observability.unsatisfiable_formulas, 26);
+    assert_eq!(observability.satisfying_assignments, 1_098);
+    assert_eq!(observability.target_queries, 1_016);
+    assert_eq!(observability.formula_forced_targets, 269);
+    assert_eq!(observability.square_signature_targets, 1_012);
+    assert_eq!(observability.square_signature_ambiguities, 4);
+    assert_eq!(observability.linear_mod3_resolutions, 4);
+    assert_eq!(observability.targets_after_refinement, 1_016);
+    assert_eq!(observability.unresolved_after_refinement, 0);
+
+    // All four unresolved square-signature targets share one genuine
+    // two-assignment witness. The mod-3 linear read separates that pair.
+    assert!(observability.ambiguity_witnesses.iter().all(|w| {
+        w.formula_index == 299
+            && w.left_assignment == 550
+            && w.right_assignment == 1_006
+            && w.quadratic_signature == [2, 4, 2]
+            && w.left_linear_mod3 != w.right_linear_mod3
+    }));
+
+    println!(
+        "CRAM_3SAT_RESIDUE_OBSERVABILITY formulas={} sat_assignments={} target_queries={} formula_forced={} square_3_5_7={} square_ambiguities={} linear_mod3_resolved={} final_determined={}",
+        observability.satisfiable_formulas,
+        observability.satisfying_assignments,
+        observability.target_queries,
+        observability.formula_forced_targets,
+        observability.square_signature_targets,
+        observability.square_signature_ambiguities,
+        observability.linear_mod3_resolutions,
+        observability.targets_after_refinement
+    );
 
     // B5 remains the active degree-two operator subtray. The complete S7
     // frame (fixed S6 + adjacent StarLift + dependent sisters) receives the
