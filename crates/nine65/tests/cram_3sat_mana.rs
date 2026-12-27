@@ -11,6 +11,7 @@
 
 use exact_transcendentals::cram_machine::{Cram, DISCRIMINATING_BASIS};
 use exact_transcendentals::cram_ops::{parse_schema, CramOp, Schema};
+use exact_transcendentals::s7::{S7Frame, SisterRole, SisterSpec};
 use std::collections::BTreeSet;
 use unhal::accelerator::{Accelerator, AcceleratorConfig};
 
@@ -417,4 +418,30 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     assert_eq!(sat_count, 288);
     assert_eq!(unsat_count, 26);
     assert_eq!(assignments, 81_872);
+
+    // B5 remains the active degree-two operator subtray. The complete S7
+    // frame (fixed S6 + adjacent StarLift + dependent sisters) receives the
+    // final oracle-checked formula result as one same-source/same-event state.
+    let s7_sisters = [
+        SisterSpec { modulus: 4, role: SisterRole::ParkingOverflow },
+        SisterSpec { modulus: 121, role: SisterRole::CrankRankShadow },
+        SisterSpec { modulus: 17, role: SisterRole::OverflowRecumbent },
+        SisterSpec { modulus: 19, role: SisterRole::HotPass },
+    ];
+    let mut s7_formula_results = 0usize;
+    for (index, row) in parallel_rows[0].iter().enumerate() {
+        let mut source = [0u8; 32];
+        source[..8].copy_from_slice(&(index as u64).to_le_bytes());
+        let mut event = [0u8; 32];
+        event[..8].copy_from_slice(&(index as u64 + 1).to_le_bytes());
+        let output = row.sat as u64;
+        let frame = S7Frame::ingress(source, event, output as i128, &s7_sisters).unwrap();
+        assert_eq!(frame.starlift_winding(), 0, "Boolean result stays in the base sheet");
+        assert_eq!(frame.transduce(484).unwrap(), output, "2/11 sister readout, formula {index}");
+        assert_eq!(frame.transduce(323).unwrap(), output, "17/19 sister readout, formula {index}");
+        assert!(frame.transduce(4913).is_err(), "missing 17-adic depth must fail closed");
+        s7_formula_results += 1;
+    }
+    assert_eq!(s7_formula_results, formulas.len());
+    println!("CRAM_3SAT_S7_RESULTS={}", s7_formula_results);
 }
