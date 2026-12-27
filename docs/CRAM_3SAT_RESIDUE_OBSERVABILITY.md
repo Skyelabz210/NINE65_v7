@@ -45,9 +45,10 @@ The existing corpus contains 314 formulas and 81,872 assignment evaluations: 288
 | Targets determined by the quadratic 3/5/7 packet | 1,012 / 1,016 |
 | Remaining target ambiguities | 4 |
 | Ambiguities resolved by the additional linear mod-3 read | 4 / 4 |
+| Linear mod-3 residue evaluations actually performed | **8** (two witness assignments per ambiguous target) |
 | Targets determined after the targeted refinement | **1,016 / 1,016** |
 
-The four remaining ambiguities occur in formula index 299 (a 10-variable formula). Assignments 550 and 1,006 have the same quadratic signature `(2,4,2)`, but disagree on variables 3, 6, 7, and 8 (zero-based). Their linear mod-3 observations are 0 and 1, so the additional observation separates the pair. The test records this pair as a concrete witness rather than merely counting a mismatch.
+The four remaining ambiguities occur in formula index 299 (a 10-variable formula). Assignments 550 and 1,006 have the same quadratic signature `(2,4,2)`, but disagree on variables 3, 6, 7, and 8 (zero-based). Their linear mod-3 observations are 0 and 1, so the additional observation separates the pair. The test records this pair as a concrete witness rather than merely counting a mismatch. The linear observation is lazy: it is not computed during the first pass, and only the two witness assignments are queried for each of the four ambiguous variables, for eight extra scalar residue evaluations total.
 
 The quadratic packet therefore determines 743 targets beyond those already forced by the formulas; the one extra linear observation resolves the final four.
 
