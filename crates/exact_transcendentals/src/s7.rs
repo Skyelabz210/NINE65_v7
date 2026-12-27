@@ -391,6 +391,43 @@ impl S7Frame {
         Ok(add_mod(r_b, lift, target))
     }
 
+    /// Read the adjacent quotient Q modulo a declared target from kappa mod M
+    /// and the recumbent sister rails. Sisters combine by compatible CRT and
+    /// LCM; no X or scalar Q is reconstructed. A caller can feed this residue
+    /// into a later hot-pass operator under that operator's own contract.
+    pub fn transduce_recumbent(&self, target: u64) -> Result<u64, S7Error> {
+        if target == 0 {
+            return Err(S7Error::one(
+                Gate::Configuration,
+                None,
+                ViolationKind::InvalidModulus,
+            ));
+        }
+        if target == 1 {
+            return Ok(0);
+        }
+        let mut combined_residue = self.kappa_mod_s6();
+        let mut combined_modulus = S6_PRODUCT;
+        for sister in &self.readings.sisters {
+            let merged = merge_congruences(
+                combined_residue,
+                combined_modulus,
+                sister.quotient.residue,
+                sister.quotient.modulus,
+            )?;
+            combined_residue = merged.0;
+            combined_modulus = merged.1;
+        }
+        if combined_modulus % target != 0 {
+            return Err(S7Error::one(
+                Gate::Readability,
+                None,
+                ViolationKind::TargetUnreadable,
+            ));
+        }
+        Ok(combined_residue % target)
+    }
+
     /// Commit one complete heterogeneous producer snapshot atomically.
     ///
     /// The caller supplies *all* next readings in one value; there is no API
@@ -809,6 +846,20 @@ mod tests {
     fn missing_sister_precision_refuses_instead_of_fabricating_target() {
         let frame = S7Frame::ingress(source(), event(1), 30_031, &[spec(4, SisterRole::ParkingOverflow)]).unwrap();
         assert!(frame.transduce(484).is_err());
+    }
+
+    #[test]
+    fn recumbent_quotient_reads_by_primary_sister_lcm_without_scalar_rebuild() {
+        let q = 1_234_567i128;
+        let x = STARLIFT_MODULUS as i128 * q + 23_432;
+        let specs = [
+            spec(1332, SisterRole::OverflowRecumbent),
+            spec(2664, SisterRole::HotPass),
+        ];
+        let frame = S7Frame::ingress(source(), event(1), x, &specs).unwrap();
+        assert_eq!(frame.transduce_recumbent(1332).unwrap(), q.rem_euclid(1332) as u64);
+        assert_eq!(frame.transduce_recumbent(2664).unwrap(), q.rem_euclid(2664) as u64);
+        assert!(frame.transduce_recumbent(4913).is_err());
     }
 
     #[test]
