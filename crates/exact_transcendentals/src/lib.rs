@@ -53,6 +53,7 @@ pub mod lane_projector;
 pub mod lifted_transduction;
 pub mod order34;
 pub mod safe_basis_io;
+pub mod s7;
 pub mod sqrt;
 pub mod substrate;
 pub mod time_crystal;

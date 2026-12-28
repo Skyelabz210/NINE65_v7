@@ -11,7 +11,8 @@
 
 use exact_transcendentals::cram_machine::{Cram, DISCRIMINATING_BASIS};
 use exact_transcendentals::cram_ops::{parse_schema, CramOp, Schema};
-use std::collections::BTreeSet;
+use exact_transcendentals::s7::{S7Frame, SisterRole, SisterSpec};
+use std::collections::{BTreeMap, BTreeSet};
 use unhal::accelerator::{Accelerator, AcceleratorConfig};
 
 type Clause = [(usize, bool); 3];
@@ -33,6 +34,196 @@ struct Row {
 struct LaneResult {
     worker: String,
     rows: Vec<Row>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct ResidueAmbiguityWitness {
+    formula_index: usize,
+    variable: usize,
+    left_assignment: usize,
+    right_assignment: usize,
+    quadratic_signature: [u8; 3],
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ResidueObservabilityReport {
+    satisfiable_formulas: usize,
+    unsatisfiable_formulas: usize,
+    satisfying_assignments: usize,
+    target_queries: usize,
+    formula_forced_targets: usize,
+    square_signature_targets: usize,
+    square_signature_ambiguities: usize,
+    linear_mod3_resolutions: usize,
+    linear_mod3_reads: usize,
+    targets_after_refinement: usize,
+    unresolved_after_refinement: usize,
+    ambiguity_witnesses: Vec<ResidueAmbiguityWitness>,
+}
+
+/// Quadratic-index observation, evaluated only on the distinct prime lanes
+/// 3, 5 and 7 through CRAM Sqr -> Mul -> Add.
+fn quadratic_signature(assignment: usize, n: usize) -> [u8; 3] {
+    let primes = [3u64, 5, 7];
+    let mut signature = [0u8; 3];
+
+    for (lane, &prime) in primes.iter().enumerate() {
+        let mut sum = 0u64;
+        for variable in 0..n {
+            let index = (variable + 1) as u64;
+            let bit = ((assignment >> variable) & 1) as u64;
+            let weight = CramOp::Sqr
+                .apply(index, 0, prime)
+                .expect("squaring an index is defined on every prime lane");
+            let term = CramOp::Mul
+                .apply(weight, bit, prime)
+                .expect("multiplication is defined on every prime lane");
+            sum = CramOp::Add
+                .apply(sum, term, prime)
+                .expect("addition is defined on every prime lane");
+        }
+        signature[lane] = sum as u8;
+    }
+    signature
+}
+
+/// Target-demanded linear observation. It is not called unless a target
+/// collides under the quadratic packet.
+fn linear_signature_mod3(assignment: usize, n: usize) -> u8 {
+    let mut sum = 0u64;
+    for variable in 0..n {
+        let index = (variable + 1) as u64;
+        let bit = ((assignment >> variable) & 1) as u64;
+        let term = CramOp::Mul
+            .apply(index, bit, 3)
+            .expect("linear observation multiplication is defined mod 3");
+        sum = CramOp::Add
+            .apply(sum, term, 3)
+            .expect("linear observation addition is defined mod 3");
+    }
+    sum as u8
+}
+
+/// Returns an ambiguity witness if one observation fiber contains satisfying
+/// assignments that disagree on the target. An optional cached linear packet
+/// is shared across all target queries for this formula.
+fn target_collision_witness(
+    assignment_values: &[u8],
+    n: usize,
+    target_variable: usize,
+    linear_observations: Option<&[Option<u8>]>,
+) -> Option<(usize, usize)> {
+    let mut fibers: BTreeMap<([u8; 3], u8), [Option<usize>; 2]> = BTreeMap::new();
+
+    for (assignment, &satisfies) in assignment_values.iter().enumerate() {
+        if satisfies == 0 {
+            continue;
+        }
+        let signature = quadratic_signature(assignment, n);
+        let linear = match linear_observations {
+            Some(values) => values[assignment]
+                .expect("every satisfying assignment has one cached linear read"),
+            None => 0,
+        };
+        let key = (signature, linear);
+        let bit = ((assignment >> target_variable) & 1) as usize;
+        let fiber = fibers.entry(key).or_insert([None, None]);
+        if let Some(other) = fiber[1 - bit] {
+            return Some((other, assignment));
+        }
+        fiber[bit] = Some(assignment);
+    }
+    None
+}
+
+fn analyze_residue_observability(
+    formulas: &[Formula],
+    rows: &[Row],
+) -> ResidueObservabilityReport {
+    assert_eq!(formulas.len(), rows.len(), "formula/result batch shape");
+    let mut report = ResidueObservabilityReport::default();
+
+    for (formula_index, (formula, row)) in formulas.iter().zip(rows.iter()).enumerate() {
+        if !row.sat {
+            report.unsatisfiable_formulas += 1;
+            continue;
+        }
+        report.satisfiable_formulas += 1;
+        report.satisfying_assignments += row
+            .assignment_values
+            .iter()
+            .filter(|&&value| value == 1)
+            .count();
+
+        let satisfying: Vec<usize> = row
+            .assignment_values
+            .iter()
+            .enumerate()
+            .filter_map(|(assignment, &value)| (value == 1).then_some(assignment))
+            .collect();
+        assert!(!satisfying.is_empty(), "SAT row must have a satisfying assignment");
+        // The additional linear lane observation is acquired only if the
+        // first quadratic packet leaves a target ambiguous. Once acquired,
+        // its same-event values are shared by every target query in this row.
+        let mut linear_observations: Option<Vec<Option<u8>>> = None;
+
+        for target_variable in 0..formula.n {
+            report.target_queries += 1;
+            let first_value = (satisfying[0] >> target_variable) & 1;
+            if satisfying
+                .iter()
+                .all(|&assignment| ((assignment >> target_variable) & 1) == first_value)
+            {
+                report.formula_forced_targets += 1;
+            }
+
+            let square_witness = target_collision_witness(
+                &row.assignment_values,
+                formula.n,
+                target_variable,
+                None,
+            );
+            match square_witness {
+                None => {
+                    report.square_signature_targets += 1;
+                    report.targets_after_refinement += 1;
+                }
+                Some((left, right)) => {
+                    report.square_signature_ambiguities += 1;
+                    report.ambiguity_witnesses.push(ResidueAmbiguityWitness {
+                        formula_index,
+                        variable: target_variable,
+                        left_assignment: left,
+                        right_assignment: right,
+                        quadratic_signature: quadratic_signature(left, formula.n),
+                    });
+
+                    if linear_observations.is_none() {
+                        let mut observed = vec![None; row.assignment_values.len()];
+                        for &assignment in &satisfying {
+                            observed[assignment] =
+                                Some(linear_signature_mod3(assignment, formula.n));
+                            report.linear_mod3_reads += 1;
+                        }
+                        linear_observations = Some(observed);
+                    }
+                    let refined_witness = target_collision_witness(
+                        &row.assignment_values,
+                        formula.n,
+                        target_variable,
+                        linear_observations.as_deref(),
+                    );
+                    if refined_witness.is_none() {
+                        report.linear_mod3_resolutions += 1;
+                        report.targets_after_refinement += 1;
+                    } else {
+                        report.unresolved_after_refinement += 1;
+                    }
+                }
+            }
+        }
+    }
+    report
 }
 
 fn apply(schemas: &[Schema], stage: usize, lane: usize, a: u64, b: u64, p: u64) -> u64 {
@@ -417,4 +608,72 @@ fn heterogeneous_3sat_uses_mana_and_matches_sequential_and_boolean_oracles() {
     assert_eq!(sat_count, 288);
     assert_eq!(unsat_count, 26);
     assert_eq!(assignments, 81_872);
+
+    // Execution observability: ask for each satisfying variable separately.
+    // First query only the quadratic residue packet on the distinct 3/5/7
+    // lanes. Add the linear mod-3 observation only for targets with a
+    // two-assignment collision in the quadratic packet.
+    let observability = analyze_residue_observability(&formulas, &parallel_rows[0]);
+    assert_eq!(observability.satisfiable_formulas, 288);
+    assert_eq!(observability.unsatisfiable_formulas, 26);
+    assert_eq!(observability.satisfying_assignments, 1_098);
+    assert_eq!(observability.target_queries, 1_016);
+    assert_eq!(observability.formula_forced_targets, 269);
+    assert_eq!(observability.square_signature_targets, 1_012);
+    assert_eq!(observability.square_signature_ambiguities, 4);
+    assert_eq!(observability.linear_mod3_resolutions, 4);
+    assert_eq!(observability.linear_mod3_reads, 5);
+    assert_eq!(observability.targets_after_refinement, 1_016);
+    assert_eq!(observability.unresolved_after_refinement, 0);
+
+    // All four unresolved square-signature targets share one genuine
+    // two-assignment witness. The mod-3 linear read separates that pair.
+    assert!(observability.ambiguity_witnesses.iter().all(|w| {
+        w.formula_index == 299
+            && w.left_assignment == 550
+            && w.right_assignment == 1_006
+            && w.quadratic_signature == [2, 4, 2]
+    }));
+    assert_eq!(linear_signature_mod3(550, 10), 0);
+    assert_eq!(linear_signature_mod3(1_006, 10), 1);
+
+    println!(
+        "CRAM_3SAT_RESIDUE_OBSERVABILITY formulas={} sat_assignments={} target_queries={} formula_forced={} square_3_5_7={} square_ambiguities={} linear_mod3_resolved={} final_determined={}",
+        observability.satisfiable_formulas,
+        observability.satisfying_assignments,
+        observability.target_queries,
+        observability.formula_forced_targets,
+        observability.square_signature_targets,
+        observability.square_signature_ambiguities,
+        observability.linear_mod3_resolutions,
+        observability.targets_after_refinement
+    );
+
+    // B5 remains the active degree-two operator subtray. The complete S7
+    // frame (fixed S6 + adjacent StarLift + dependent sisters) receives the
+    // final oracle-checked formula result as one same-source/same-event state.
+    let s7_sisters = [
+        SisterSpec { modulus: 2, role: SisterRole::ParkingOverflow },
+        SisterSpec { modulus: 11, role: SisterRole::CrankRankShadow },
+        SisterSpec { modulus: 4, role: SisterRole::ParkingOverflow },
+        SisterSpec { modulus: 121, role: SisterRole::CrankRankShadow },
+        SisterSpec { modulus: 17, role: SisterRole::OverflowRecumbent },
+        SisterSpec { modulus: 19, role: SisterRole::HotPass },
+    ];
+    let mut s7_formula_results = 0usize;
+    for (index, row) in parallel_rows[0].iter().enumerate() {
+        let mut source = [0u8; 32];
+        source[..8].copy_from_slice(&(index as u64).to_le_bytes());
+        let mut event = [0u8; 32];
+        event[..8].copy_from_slice(&(index as u64 + 1).to_le_bytes());
+        let output = row.sat as u64;
+        let frame = S7Frame::ingress(source, event, output as i128, &s7_sisters).unwrap();
+        assert_eq!(frame.starlift_winding(), 0, "Boolean result stays in the base sheet");
+        assert_eq!(frame.transduce(484).unwrap(), output, "2/11 sister readout, formula {index}");
+        assert_eq!(frame.transduce(323).unwrap(), output, "17/19 sister readout, formula {index}");
+        assert!(frame.transduce(4913).is_err(), "missing 17-adic depth must fail closed");
+        s7_formula_results += 1;
+    }
+    assert_eq!(s7_formula_results, formulas.len());
+    println!("CRAM_3SAT_S7_RESULTS={}", s7_formula_results);
 }
