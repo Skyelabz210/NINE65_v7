@@ -208,56 +208,114 @@ impl ArrowStep {
 
 // ─── reversibility: the arrow-emission gate ─────────────────────────────────
 
-/// Invert an n×n matrix mod a prime p by Gauss–Jordan elimination with
-/// Fermat inverses. Returns `None` when the matrix is singular mod p —
-/// the lane's arrow is one-way and MUST NOT be selected for reversible
-/// transport. Exact integer arithmetic throughout.
-pub fn mat_inv_mod(m: &[u64], n: usize, p: u64) -> Option<Vec<u64>> {
-    debug_assert_eq!(m.len(), n * n);
-
-    let mulm = |x: u64, y: u64| ((x as u128 * y as u128) % p as u128) as u64;
-    let subm = |x: u64, y: u64| ((x as u128 + p as u128 - y as u128) % p as u128) as u64;
-    let pow_mod = |mut b: u64, mut e: u64| {
-        let mut r = 1u64;
-        b %= p;
-        while e > 0 {
-            if e & 1 == 1 {
-                r = ((r as u128 * b as u128) % p as u128) as u64;
+/// Compute an exact determinant with fraction-free Bareiss elimination.
+/// Row swaps account for a zero pivot. Every division must be exact; an
+/// unexpected failure returns None rather than admitting an invalid inverse.
+fn determinant_bareiss(matrix: &[u64], n: usize) -> Option<num_bigint::BigInt> {
+    use num_bigint::BigInt;
+    use num_traits::{One, Zero};
+    if matrix.len() != n.checked_mul(n)? {
+        return None;
+    }
+    if n == 0 {
+        return Some(BigInt::one());
+    }
+    let mut a: Vec<BigInt> = matrix.iter().map(|&v| BigInt::from(v)).collect();
+    let mut previous = BigInt::one();
+    let mut negated = false;
+    for k in 0..n - 1 {
+        let Some(pivot_row) = (k..n).find(|&row| !a[row * n + k].is_zero()) else {
+            return Some(BigInt::zero());
+        };
+        if pivot_row != k {
+            for col in 0..n {
+                a.swap(k * n + col, pivot_row * n + col);
             }
-            b = ((b as u128 * b as u128) % p as u128) as u64;
-            e >>= 1;
+            negated = !negated;
         }
-        r
-    };
-
-    let mut a: Vec<u64> = m.iter().map(|&x| x % p).collect();
-    let mut inv = mat_identity(n);
-
-    for col in 0..n {
-        let piv = (col..n).find(|&r| a[r * n + col] != 0)?;
-        if piv != col {
-            for j in 0..n {
-                a.swap(col * n + j, piv * n + j);
-                inv.swap(col * n + j, piv * n + j);
+        let pivot = a[k * n + k].clone();
+        for i in k + 1..n {
+            for j in k + 1..n {
+                let numerator = &a[i * n + j] * &pivot - &a[i * n + k] * &a[k * n + j];
+                if &numerator % &previous != BigInt::zero() {
+                    return None;
+                }
+                a[i * n + j] = numerator / &previous;
             }
+            a[i * n + k] = BigInt::zero();
         }
-        let pinv = pow_mod(a[col * n + col], p - 2); // Fermat: p prime
-        for j in 0..n {
-            a[col * n + j] = mulm(a[col * n + j], pinv);
-            inv[col * n + j] = mulm(inv[col * n + j], pinv);
-        }
-        for r in 0..n {
-            if r != col && a[r * n + col] != 0 {
-                let f = a[r * n + col];
+        previous = pivot;
+    }
+    let det = a[n * n - 1].clone();
+    Some(if negated { -det } else { det })
+}
+
+/// Euclidean unit inverse, with coefficients retained modulo m so every
+/// intermediate multiplication fits u128 even for full-width u64 moduli.
+fn inverse_unit_mod(value: u64, m: u64) -> Option<u64> {
+    if m < 2 {
+        return None;
+    }
+    let (mut r, mut next_r) = (m, value % m);
+    let (mut t, mut next_t) = (0u64, 1u64);
+    while next_r != 0 {
+        let q = r / next_r;
+        (r, next_r) = (next_r, r % next_r);
+        let product = ((q as u128 * next_t as u128) % m as u128) as u64;
+        let new_t = ((t as u128 + m as u128 - product as u128) % m as u128) as u64;
+        (t, next_t) = (next_t, new_t);
+    }
+    (r == 1).then_some(t)
+}
+
+fn bigint_residue(x: &num_bigint::BigInt, m: u64) -> Option<u64> {
+    use num_bigint::BigInt;
+    use num_traits::ToPrimitive;
+    let modulus = BigInt::from(m);
+    let r = x % &modulus;
+    let normalized = (r + &modulus) % &modulus;
+    normalized.to_u64()
+}
+
+/// Invert an n×n matrix over Z/mZ for any modulus m >= 2.
+///
+/// Bareiss computes the determinant over the integers at arbitrary precision;
+/// the matrix is invertible exactly when its determinant is a unit modulo m.
+/// The adjugate construction also handles composite moduli where an invertible
+/// matrix need not have a unit in its first column. Malformed input, an invalid
+/// modulus, a nonunit determinant, or failure of exact elimination returns None.
+/// Cofactors cost O(n^5) integer operations; this favors correctness and exact
+/// failure over the old field-only elimination for large matrices.
+pub fn mat_inv_mod(matrix: &[u64], n: usize, m: u64) -> Option<Vec<u64>> {
+    if m < 2 || matrix.len() != n.checked_mul(n)? {
+        return None;
+    }
+    let normalized: Vec<u64> = matrix.iter().map(|x| x % m).collect();
+    let det = determinant_bareiss(&normalized, n)?;
+    let determinant_unit_inverse = inverse_unit_mod(bigint_residue(&det, m)?, m)?;
+    let mut inverse = vec![0; n * n];
+    for row in 0..n {
+        for col in 0..n {
+            let mut minor = Vec::with_capacity((n - 1) * (n - 1));
+            for i in 0..n {
+                if i == row {
+                    continue;
+                }
                 for j in 0..n {
-                    a[r * n + j] = subm(a[r * n + j], mulm(f, a[col * n + j]));
-                    inv[r * n + j] = subm(inv[r * n + j], mulm(f, inv[col * n + j]));
+                    if j != col {
+                        minor.push(normalized[i * n + j]);
+                    }
                 }
             }
+            let mut cofactor = determinant_bareiss(&minor, n - 1)?;
+            if (row + col) % 2 != 0 {
+                cofactor = -cofactor;
+            }
+            let residue = bigint_residue(&cofactor, m)?;
+            inverse[col * n + row] = mulmod_u64(residue, determinant_unit_inverse, m);
         }
     }
-
-    Some(inv)
+    Some(inverse)
 }
 
 impl ArrowStep {
@@ -265,7 +323,7 @@ impl ArrowStep {
     /// operator. A^N is invertible mod p iff the single-step A is, so the
     /// gate inverts the one-step stencil per lane. `true` = the lane can be
     /// run backward exactly ((A⁻¹)^N undoes A^N); `false` = the arrow is
-    /// one-way on that lane (det(A) ≡ 0 mod p).
+    /// one-way on that lane (det(A) is not a unit modulo the lane modulus).
     ///
     /// Reversibility is a property of (operator, dim, prime) JOINTLY — not
     /// of the basis. Measured example: heat stencil [1,3,1] at dim=8 is
